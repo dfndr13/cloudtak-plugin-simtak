@@ -59,3 +59,20 @@ test('changes that make no sense are refused', () => {
         [change(a, 'Air 1', { item: 9999 }), /not in this scenario/],
     ] as Array<[Edit, RegExp]>) assert.throws(() => applyEdits(a, [bad], TYPES), why);
 });
+
+test('anything on the map can have another name, and nothing else changes', () => {
+    for (const s of SCENARIOS) {
+        const actions = JSON.parse(s.actions) as Action[];
+        const marks = actions.flatMap((a, item) => (['fire', 'flood', 'zone', 'fault'].includes(a.action) ? [item] : []));
+        const out = applyEdits(actions, marks.map((item) => ({ item, callsign: ` Place  ${item} `, type: '', heights: [] })), TYPES);
+        assert.deepEqual(out, actions.map((a, i) => (marks.includes(i) ? { ...a, label: `Place ${i}` } : a)), s.id);
+    }
+    const a = load('flood-01'), item = a.findIndex((x) => x.action === 'fault');
+    // A unit with another name does not change what the trainer typed
+    const out = applyEdits(a, [{ item, callsign: 'Seen by Police UAS 1', type: '', heights: [] }, ...(unitPlans(a).some((p) => p.callsign === 'Police UAS 1') ? [change(a, 'Police UAS 1', { callsign: 'Eagle 7' })] : [])], TYPES);
+    assert.equal(out[item].label, 'Seen by Police UAS 1');
+    assert.ok(timelineOf(out, TYPES, CLIMB).events.some((e) => e.label === 'Seen by Police UAS 1'));
+    for (const bad of [' ', 'x'.repeat(61)]) assert.throws(() => applyEdits(a, [{ item, callsign: bad, type: '', heights: [] }], TYPES), /needs 1 to 60/);
+    const message = a.findIndex((x) => x.action === 'message');
+    if (message >= 0) assert.throws(() => applyEdits(a, [{ item: message, callsign: 'x', type: '', heights: [] }], TYPES), /not in this scenario/);
+});

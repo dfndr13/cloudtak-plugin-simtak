@@ -12,7 +12,7 @@ Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios, put
 - **Place and turn**: click the map where it should happen and turn it to fit the ground.
 - **Move anything**: drag a flood to the river, or press **Just go with it** and play.
 - **Staging spots**: finds airports, helipads, parking lots and stations for units to start from, and real water for floods.
-- **Edit units**: change the name, type and heights of any aircraft. Messages use the new names.
+- **Edit**: rename anything on the map, and change the type and heights of any aircraft. Messages use the new names of units.
 - **Heights**: in the unit list, on the map and as a chart of what is flown and planned.
 - **Too-close warnings**: two aircraft near each other turn red. You set the limits.
 - **Timeline**: what happens when, per unit, as a chart or a list.
@@ -41,7 +41,7 @@ The list says what was found and how far away it is; **Other** tries the next pl
 
 ![Staging spots found, with how far away they are](docs/staging.png)
 
-What is in a flood or fire moves along with it. Units keep their orders and go to the new place, so a helicopter sent to a fire still finds it. They fly or drive at their normal speed, so if you move something far away they may not get there before the scenario ends. Things cannot be moved while it plays: press **Stop**, and you are back at this step with everything where you put it. If the page was reloaded while it played, you start again from the first step instead.
+What is in a flood or fire moves along with it; the list says how many. To move one of them on its own, drag that one. Units keep their orders and go to the new place, so a helicopter sent to a fire still finds it. They fly or drive at their normal speed, so if you move something far away they may not get there before the scenario ends. Things cannot be moved while it plays: press **Stop**, and you are back at this step with everything where you put it. If the page was reloaded while it played, you start again from the first step instead.
 
 While it plays:
 
@@ -58,11 +58,13 @@ The speed cannot be changed and you cannot jump to another time.
 
 The exercise runs on the server, so closing the panel or reloading the page does not end it. It stops when you press Stop, when nobody has CloudTAK open on it for 10 minutes, or after 4 hours. It does not come back by itself after a CloudTAK restart.
 
-### Change the units
+### Change names, types and heights
+
+![Giving a marker another name](docs/rename.png)
 
 ![Changing a unit's name, type and height](docs/edit.png)
 
-**Edit** next to a unit in the Adjust step changes:
+**Edit** next to anything in the Adjust step changes its name. Floods, fires and incidents get the new name on the map and in the timeline; messages keep the words they were written with, so one may still say "the flooded substation". For a unit, Edit changes:
 
 - **Name**: also in the messages and labels on the map. Every unit needs its own name.
 - **Type**: an aircraft can become any other aircraft, a vehicle any other vehicle. It then moves at the normal speed of that type, so it may arrive earlier or later than the messages say.

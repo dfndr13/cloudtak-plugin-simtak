@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- **Edit** also changes the name of everything else on the map, like "Residents stranded (rooftop)".
+- The list says when moving a flood or fire takes other things along.
+
 ## 0.5.0
 
 - **Edit** a unit before you play: its name, its type and its heights. Messages and map labels use the new name, and another type flies at its own speed.
