@@ -37,11 +37,11 @@ Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios, put
 | Fire engines | a fire station |
 | Police cars | a police station |
 
-The list says what was found and how far away it is; **Other** tries the next place. Places inside a flood or fire are skipped. Units already flying, storm surge and whatever you moved yourself are left alone, and so is anything with no suitable place nearby. These are only likely places: the map does not know about wires, traffic, or whether you may use them. Turning the scenario afterwards takes the spots back, so press it again.
+The list says what was found and how far away it is; **Other** tries the next place. Places inside a flood or fire are skipped. Units already flying, storm surge and whatever you moved yourself are left alone, and so is anything with no suitable place nearby. These are only likely places: the map does not know about wires, traffic, or whether you may use them. Finding a river for a flood also takes along the incidents in the water. Units stay on their spots when you move or turn the scenario.
 
 ![Staging spots found, with how far away they are](docs/staging.png)
 
-What is in a flood or fire moves along with it; the list says how many. To move one of them on its own, drag that one. Units keep their orders and go to the new place, so a helicopter sent to a fire still finds it. They fly or drive at their normal speed, so if you move something far away they may not get there before the scenario ends. Things cannot be moved while it plays: press **Stop**, and you are back at this step with everything where you put it. If the page was reloaded while it played, you start again from the first step instead.
+Everything moves by itself. When something else is in the same spot, like smoke on a fire, the list says so. To move it all at once, drag the white **Whole scenario** marker: the fires, floods and incidents go along, but the units stay where they are. Put those where you want them, or press **Find staging spots**. Units keep their orders, so a helicopter sent to a fire still finds it after you move the fire. They fly or drive at their normal speed, so if you move something far away they may not get there before the scenario ends. Things cannot be moved while it plays: press **Stop**, and you are back at this step with everything where you put it. If the page was reloaded while it played, you start again from the first step instead.
 
 While it plays:
 

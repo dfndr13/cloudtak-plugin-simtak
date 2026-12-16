@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Everything on the map moves by itself. A flood or fire no longer takes along what is in it.
+- Drag **Whole scenario**, the white marker in the middle, to move it all at once except the units. Aircraft and vehicles stay where they are until you move them or find staging spots.
+- Units you placed also stay where they are when you turn the scenario.
+- The list says when things are in the same spot, like smoke on a fire.
+
 ## 0.6.0
 
 - **Edit** also changes the name of everything else on the map, like "Residents stranded (rooftop)".

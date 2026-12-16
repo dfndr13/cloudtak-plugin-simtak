@@ -77,3 +77,14 @@ test('no unit jumps when things have been moved, in any scenario', (t) => {
     }
     assert.deepEqual(bad, []);
 });
+
+test('with smoke and fire in one spot, units go to the fire', () => {
+    const { origin, actions } = load('windstorm-03');
+    const to = (label: string) => {
+        const out = tools.adjustScenario(actions, origin, [{ item: actions.findIndex((a) => a.label === label), east: 0, north: 5000 }]);
+        const i = actions.findIndex((a) => a.uid === 'AIR-1' && a.mode === 'orbit');
+        return (out[i].params!.orbitCenter as Point)[0] - (actions[i].params!.orbitCenter as Point)[0];
+    };
+    assert.ok(Math.abs(to('BRUSH FIRE') - KM5) < 1e-9, 'the fire was moved');
+    assert.equal(to('SMOKE'), 0, 'only the smoke was moved');
+});

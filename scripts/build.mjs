@@ -31,6 +31,8 @@ const scenarios = fs.readdirSync(new URL('engine/scenarios/', root)).filter((f) 
   // Where things start, in metres east and north of the middle, for the map preview.
   const preview = s.actions.map((a, item) => ({ ...a, item })).filter((a) => ['spawn', 'fire', 'flood', 'zone', 'fault'].includes(a.action) && !(a.lat === 0 && a.lon === 0)).map((a) => ({
     item: a.item,
+    // The same for markers that are one thing at different times, like a downed line that starts arcing
+    thing: `${a.action} ${a.id ?? a.uid ?? a.item}`,
     kind: a.action === 'spawn' ? 'unit' : a.action === 'fault' ? 'incident' : a.action,
     label: String(a.callsign || a.label || ''),
     east: Math.round(wrap(a.lon - s.origin[1]) * M * Math.cos(s.origin[0] * rad)),
@@ -51,7 +53,7 @@ import type { Timeline, Types } from './timeline.js';
 
 export const VERSION = ${JSON.stringify(read('VERSION').trim())};
 
-export type PreviewItem = { item: number; kind: string; label: string; east: number; north: number; radius: number };
+export type PreviewItem = { item: number; thing: string; kind: string; label: string; east: number; north: number; radius: number };
 export type Scenario = {
     id: string; title: string; group: string; about: string;
     /** Milliseconds */

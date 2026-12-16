@@ -21,8 +21,12 @@ globalThis.adjustScenario = function adjustScenario(actions, origin, moves = [])
     if (own && (home || !shifts.get(own.i)?.alone)) return own;
     const still = things.filter((o) => !shifts.get(o.i)?.alone);
     const near = still.map((o) => ({ o, d: far(o.p, p) })).filter((x) => x.d <= NEAR)
-      .sort((x, y) => (Math.abs(x.d - y.d) > 1 ? x.d - y.d : Number(Boolean(x.o.uid)) - Number(Boolean(y.o.uid))))[0];
-    if (near) return near.o;
+      .sort((x, y) => x.d - y.d);
+    if (near.length) {
+      // Sparks, smoke and fire can be in one spot: it goes to the fire
+      const rank = (o) => (o.uid ? 4 : 0) + (o.r ? 0 : 2) + (shifts.has(o.i) ? 0 : 1);
+      return near.filter((x) => x.d <= near[0].d + 1).sort((x, y) => rank(x.o) - rank(y.o))[0].o;
+    }
     return still.filter((o) => o.r && far(o.p, p) <= o.r).sort((x, y) => x.r - y.r)[0];
   };
   const follow = (p, uid, home) => {
