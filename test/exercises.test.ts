@@ -1,13 +1,14 @@
 // Run: node --test test/*.test.ts (Node 24 or later; nothing to install)
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 
 // The server files import each other as .js, the way CloudTAK's build wants them.
 register(`data:text/javascript,${encodeURIComponent(`export async function resolve(s, c, n) {
   return n(s.startsWith('./') && s.endsWith('.js') ? s.slice(0, -3) + '.ts' : s, c); }`)}`);
 const { Exercises, LIMITS } = await import('../server/exercises.ts');
-const { SCENARIOS } = await import('../server/bundle.ts');
+const { SCENARIOS, VERSION } = await import('../server/bundle.ts');
 
 const open: InstanceType<typeof Exercises>[] = [];
 const make = (opts = {}) => { const x = new Exercises(opts); open.push(x); return x; };
@@ -36,6 +37,12 @@ test('a scenario plays at the chosen place, pauses, resumes and stops', async ()
     assert.equal(x.get('b'), null, 'someone else does not see it');
     x.stop('a');
     assert.equal(x.get('a'), null);
+});
+
+test('the version is the same everywhere', () => {
+    for (const p of ['package.json', 'plugin/package.json']) {
+        assert.equal((JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')) as { version: string }).version, VERSION, p);
+    }
 });
 
 test('every scenario starts', async () => {
@@ -109,4 +116,21 @@ test('a stuck exercise is ended, and one nobody watches is stopped', async () =>
         await wait(800);
         assert.equal(x.get('a'), null);
     } finally { Object.assign(LIMITS, was); }
+});
+
+test('the clock stays at the end when a scenario is done, and the limits can be changed', async () => {
+    const short = SCENARIOS.find((s) => s.id === 'windstorm-03')!;
+    const actions = short.actions;
+    short.actions = JSON.stringify((JSON.parse(actions) as Array<{ t: number }>).filter((a) => a.t < 12_000));
+    try {
+        const x = make();
+        x.start('e', { scenario: short.id, lat: 40, lon: -100, turn: 0 });
+        assert.deepEqual(x.setLimits('e', { distance: 900, height: 50 }).limits, { distance: 900, height: 50 });
+        for (let i = 0; i < 80 && x.get('e')?.status !== 'finished'; i++) await new Promise((r) => setTimeout(r, 250));
+        await new Promise((r) => setTimeout(r, 1500));
+        const e = x.get('e')!;
+        assert.equal(e.status, 'finished');
+        assert.ok(e.elapsed > 9000, String(e.elapsed));
+        assert.throws(() => x.setLimits('nobody', { distance: 1, height: 1 }), /no exercise/);
+    } finally { short.actions = actions; }
 });

@@ -5,8 +5,9 @@ const MAX_ITEMS = 200;          // units, and hazards + lines
 const MAX_COMMS = 100;
 const REPORT_MS = 1000;
 
-let status = 'playing', messages = 0, comms = [], opening = true;
+let status = 'playing', elapsed = 0, messages = 0, comms = [], opening = true;
 
+const spacing = globalThis.createSpacing();
 const sim = globalThis.createSimEngine({
   send: () => { messages++; },
   findRoute: (from, to, profile) => roadRoute(from, to, profile),
@@ -30,7 +31,7 @@ function report() {
       uid: u.uid, callsign: String(u.callsign || u.uid), type: u.type, label: meta.label || u.type,
       affiliation: aff.label, color: (meta.glyph && meta.glyph.c) || aff.color, glyph: (meta.glyph && meta.glyph.t) || '',
       sidc: meta.sidc ? meta.sidc.slice(0, 3) + aff.sid + meta.sidc.slice(4) : '',
-      lat: u.lat, lon: u.lon, alt: Math.round(u.alt || 0), moving: Boolean(u.track),
+      lat: u.lat, lon: u.lon, air: meta.dim === 'air', alt: Math.round(u.alt || 0), altTarget: u.altTarget == null ? null : Math.round(u.altTarget), moving: Boolean(u.track),
       course: u.track ? Math.round(u.track.course) : 0, speed: u.track ? Math.round(u.track.speed * 10) / 10 : 0,
     };
   });
@@ -47,18 +48,22 @@ function report() {
   const lines = Object.entries(sim.lines).filter(([, l]) => Array.isArray(l.from) && Array.isArray(l.to)).map(([id, l]) => (
     { id, label: String(l.label || ''), color: isColor(l.color) ? l.color : '#ffd23f', from: l.from, to: l.to }));
   if (units.length > MAX_ITEMS || hazards.length + lines.length > MAX_ITEMS) throw new Error(`too many items (limit ${MAX_ITEMS})`);
-  process.send({ status, elapsed: Math.max(0, Math.round(sim.playbackClockNow())), messages, units, hazards, lines, comms });
+  // The engine's clock goes back when it is done
+  if (status !== 'finished') elapsed = Math.max(0, Math.round(sim.playbackClockNow()));
+  const conflicts = status === 'playing' ? spacing.check(elapsed, units) : spacing.list();
+  process.send({ status, elapsed, conflicts, messages, units, hazards, lines, comms });
 }
 
 process.on('message', (cmd) => {
+  if (cmd.limits) spacing.setLimits(cmd.limits);
   if (cmd.actions) { begin(cmd); return; }
   if (cmd === 'pause' && status === 'playing') { sim.pause(); status = 'paused'; }
   else if (cmd === 'resume' && status === 'paused') { status = 'playing'; sim.resume(); }
   report();
 });
 
-function begin({ actions, origin, place, turn }) {
-  sim.loadedScenario = globalThis.moveScenario(actions, origin, place, turn);
+function begin({ actions, origin, place, turn, moves }) {
+  sim.loadedScenario = globalThis.moveScenario(globalThis.adjustScenario(actions, origin, moves), origin, place, turn);
   sim.play();
   opening = false;         // what happens while setting the scene is at 0:00
   report();

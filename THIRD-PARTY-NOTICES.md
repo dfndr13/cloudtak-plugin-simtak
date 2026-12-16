@@ -29,3 +29,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Map data
+
+- `server/airports.ts` is made from the [OurAirports](https://ourairports.com/data/) list, which is in the public domain.
+- **Find staging spots** uses map tiles from [OpenFreeMap](https://openfreemap.org), in the [OpenMapTiles](https://www.openmaptiles.org/) layout, with data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL). They are not part of this plugin.

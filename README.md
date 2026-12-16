@@ -6,12 +6,42 @@ Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios, put
 
 ![An exercise playing: units on the map, messages in the panel, and the timeline along the bottom](docs/playing.png)
 
+## Features
+
+- **36 ready-made scenarios**: flood rescue, coastal storm and windstorm, with radio messages. They work anywhere in the world.
+- **Place and turn**: click the map where it should happen and turn it to fit the ground.
+- **Move anything**: drag a flood to the river, or press **Just go with it** and play.
+- **Staging spots**: finds airports, helipads, parking lots and stations for units to start from, and real water for floods.
+- **Edit units**: change the name, type and heights of any aircraft. Messages use the new names.
+- **Heights**: in the unit list, on the map and as a chart of what is flown and planned.
+- **Too-close warnings**: two aircraft near each other turn red. You set the limits.
+- **Timeline**: what happens when, per unit, as a chart or a list.
+- **Works on a phone**, with everything in one panel.
+- **Safe to run**: a dry run only you can see, in its own process, so it cannot stop CloudTAK.
+
 ## Use
 
 1. Main menu → **SimTAK**.
 2. **Scenario**: pick one of the cards. They come in three groups: flood rescue, coastal storm and windstorm.
 3. **Place**: click the map where the middle of the exercise should be. The map shows where everything starts.
-4. **Turn**: use the slider to fit it to the ground, then press **Play**.
+4. **Turn**: use the slider to fit it to the ground. If it looks right, press **Just go with it** and it plays.
+5. **Adjust** (if you want): move anything that landed in an odd place, like rising water in the middle of a field. Drag it on the map, or click it, or its name in the list, and then click where it should be. **Put all back** undoes it. Then press **Play**.
+
+**Find staging spots** in the same step puts units that start on the ground at likely places, and rising water on a river or stream:
+
+| Unit | Starts from |
+|---|---|
+| Planes | an airport |
+| Helicopters | a helipad or airport, or else a hospital |
+| Drones | a parking lot, fire station or police station near where they work |
+| Fire engines | a fire station |
+| Police cars | a police station |
+
+The list says what was found and how far away it is; **Other** tries the next place. Places inside a flood or fire are skipped. Units already flying, storm surge and whatever you moved yourself are left alone, and so is anything with no suitable place nearby. These are only likely places: the map does not know about wires, traffic, or whether you may use them. Turning the scenario afterwards takes the spots back, so press it again.
+
+![Staging spots found, with how far away they are](docs/staging.png)
+
+What is in a flood or fire moves along with it. Units keep their orders and go to the new place, so a helicopter sent to a fire still finds it. They fly or drive at their normal speed, so if you move something far away they may not get there before the scenario ends. Things cannot be moved while it plays: press **Stop**, and you are back at this step with everything where you put it. If the page was reloaded while it played, you start again from the first step instead.
 
 While it plays:
 
@@ -28,6 +58,24 @@ The speed cannot be changed and you cannot jump to another time.
 
 The exercise runs on the server, so closing the panel or reloading the page does not end it. It stops when you press Stop, when nobody has CloudTAK open on it for 10 minutes, or after 4 hours. It does not come back by itself after a CloudTAK restart.
 
+### Change the units
+
+![Changing a unit's name, type and height](docs/edit.png)
+
+**Edit** next to a unit in the Adjust step changes:
+
+- **Name**: also in the messages and labels on the map. Every unit needs its own name.
+- **Type**: an aircraft can become any other aircraft, a vehicle any other vehicle. It then moves at the normal speed of that type, so it may arrive earlier or later than the messages say.
+- **Heights** of an aircraft: where it starts, and where each order to climb or descend takes it. Give aircraft that stay on the ground a height to have them in the air from the start.
+
+Messages that say a height or a kind of aircraft ("at two-five-zero", "the helicopter") are not rewritten. The changes are for this exercise only: they stay after Stop, and go when you pick another scenario or reload the page.
+
+### Heights and spacing
+
+The **Units** list shows how high each aircraft is above the ground, highest first, and where it is climbing or descending to. The map shows the height behind the name. **Heights** in the timeline is a chart of the whole exercise: solid is flown, dotted is planned.
+
+When two aircraft are within 500 ft of each other sideways and within 100 ft in height, both turn red on the map and in the list, and the time is marked in the timeline. Change the two numbers at the bottom of the Units list. Aircraft at ground level are not checked. This is for training, not for separating real aircraft.
+
 ## Install
 
 Works with CloudTAK 14.17.0 to the newest version in `package.json` (`maxTested`). The installer refuses any other version and changes nothing.
@@ -39,6 +87,12 @@ cd ~/CloudTAK && docker compose build api && docker compose up -d api
 
 Remove it with `./install.sh ~/CloudTAK --remove` and build again.
 
+## What it asks from outside
+
+**Find staging spots** reads map tiles around the scenario from OpenFreeMap (OpenStreetMap data), so that service sees roughly where the exercise is. Nothing is asked until you press it. Set `SIMTAK_TILES_URL` on the `api` service to use your own vector tiles in the OpenMapTiles layout. Airports and helipads come from a list in the plugin, so those work without internet.
+
+Units that drive on roads ask a public OpenStreetMap routing service for the way, so it sees the start and end of each drive. Set `SIM_ROUTE_DRIVING_URL` and `SIM_ROUTE_WALKING_URL` on the `api` service to use your own.
+
 ## What keeps CloudTAK safe
 
 - The installer only adds SimTAK's own files: `app/plugins/simtak.ts`, `app/simtak/`, `api/stateless/routes/plugin-simtak.ts` and `api/stateless/lib/simtak/`. It changes none of CloudTAK's, so CloudTAK updates are not blocked.
@@ -49,12 +103,10 @@ Remove it with `./install.sh ~/CloudTAK --remove` and build again.
 
 Exercises are kept in memory by one API process. A CloudTAK set up with several API processes is not supported.
 
-Units that drive on roads ask a public OpenStreetMap routing service for the way, so it sees the start and end of each drive. Set `SIM_ROUTE_DRIVING_URL` and `SIM_ROUTE_WALKING_URL` on the `api` service to use your own.
-
 ## Develop
 
 `engine/` is copied from [SimTAK](https://github.com/dfndr13/simtak) (`engine/SOURCE` is the commit). After changing it, `VERSION` or `scripts/build.mjs`, run `npm run build` to write `server/bundle.ts` (the engine, the scenarios and their timelines), then `npm test`. Needs Node 24 or later and nothing to install.
 
 ## License
 
-AGPL-3.0, like CloudTAK. The files in `engine/` except `worker.js` are SimTAK's, under the MIT License (`engine/LICENSE`). The look of the panel and timeline is adapted from [TAK Training](https://github.com/jdlee77/taktraining) (MIT). See also `THIRD-PARTY-NOTICES.md`.
+AGPL-3.0, like CloudTAK. The files in `engine/` except `worker.js`, `adjust.js` and `spacing.js` are SimTAK's, under the MIT License (`engine/LICENSE`). The look of the panel and timeline is adapted from [TAK Training](https://github.com/jdlee77/taktraining) (MIT). See also `THIRD-PARTY-NOTICES.md`.
