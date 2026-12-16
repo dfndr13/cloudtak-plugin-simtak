@@ -15,6 +15,11 @@ permissions:
   contents: read
   issues: write
 
+# An empty Docker configuration: Docker Hub refuses the login that GitHub's machines come with,
+# and the public images need none
+env:
+  DOCKER_CONFIG: /tmp/docker-no-login
+
 jobs:
   versions:
     runs-on: ubuntu-latest
@@ -61,15 +66,7 @@ jobs:
           simtak/install.sh cloudtak --untested
           test -z "$(git -C cloudtak status --short --untracked-files=no)"
       - name: CloudTAK image build (its own lint, type checks and builds)
-        # The base images come from Google's copy of Docker Hub: it has the same images and needs
-        # no login, while Docker Hub now and then refuses GitHub's machines
-        run: |
-          set -euo pipefail
-          from=()
-          for image in $(awk '$1 == "FROM" && $2 ~ /^[a-z]+:/ { print $2 }' cloudtak/Dockerfile | sort -u); do
-            from+=(--build-context "$image=docker-image://mirror.gcr.io/library/$image")
-          done
-          docker buildx build --load "${from[@]}" -t cloudtak-simtak cloudtak
+        run: docker build -t cloudtak-simtak cloudtak
       - name: SimTAK is in the image, and its own files pass CloudTAK's lint
         run: |
           set -euo pipefail
