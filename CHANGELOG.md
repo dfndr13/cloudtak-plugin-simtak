@@ -1,0 +1,5 @@
+# Changelog
+
+## 0.1.0
+
+First version, dry run only: pick a ready-made scenario, place it, turn it, play, pause and stop. Nothing is sent to a TAK Server.

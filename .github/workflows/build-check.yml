@@ -1,0 +1,85 @@
+# Build check: install SimTAK into a clean CloudTAK with its own install.sh, run the
+# same steps as CloudTAK's own image build, and make sure no CloudTAK file was changed.
+# Runs on every push, daily, and by hand, against the oldest supported CloudTAK and the
+# latest release. A failed daily run opens one issue per CloudTAK version.
+name: Build check
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '41 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.pick.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          min=$(jq -r '.cloudtak.minVersion' package.json)
+          latest=$(gh api repos/dfpc-coe/CloudTAK/releases/latest --jq .tag_name)
+          echo "list=$(printf '%s\n' "v$min" "$latest" | sort -u | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: npm test
+
+  check:
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cloudtak: ${{ fromJSON(needs.versions.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: simtak
+      - name: Clone CloudTAK
+        run: git clone --quiet --depth 1 --branch "${{ matrix.cloudtak }}" https://github.com/dfpc-coe/CloudTAK.git cloudtak
+      - name: Install, and no CloudTAK file changed
+        run: |
+          set -euo pipefail
+          simtak/install.sh cloudtak --untested
+          test -z "$(git -C cloudtak status --short --untracked-files=no)"
+      - name: CloudTAK image build (its own lint, type checks and builds)
+        run: docker build -t cloudtak-simtak cloudtak
+      - name: SimTAK is in the image, and its own files pass CloudTAK's lint
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh cloudtak-simtak -c 'ls dist/stateless/lib/simtak/bundle.js && cd ../app && grep -rl "plugin-simtak" dist/assets && npx eslint --config eslint.config.js ./simtak/'
+      - name: Remove leaves CloudTAK clean
+        run: |
+          set -euo pipefail
+          simtak/install.sh cloudtak --remove
+          test -z "$(git -C cloudtak status --short --ignored)"
+      - name: Open an issue (daily run only)
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CT: ${{ matrix.cloudtak }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        working-directory: simtak
+        run: |
+          set -euo pipefail
+          title="Build check failed on CloudTAK $CT"
+          [ "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq length)" = 0 ] || exit 0
+          gh issue create --title "$title" --body "SimTAK did not install or build on a clean CloudTAK $CT. Do not raise maxTested until this is fixed. Run: $RUN_URL"
