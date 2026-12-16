@@ -1,243 +1,363 @@
 <template>
-    <div class='simtak-panel d-flex flex-column w-100 h-100'>
-        <div class='d-flex align-items-center gap-2 p-2 border-bottom flex-shrink-0'>
+    <div
+        class='simtak simtak-panel'
+        :class='{ "st-peek": !ex && state.step > 1 }'
+    >
+        <div class='st-head'>
+            <h1 :title='ex?.title'>
+                <span>SimTAK</span>{{ ex ? short(ex.title) : 'Training' }}
+            </h1>
+            <span
+                class='st-badge'
+                title='Only you see this exercise. Nothing is sent to TAK.'
+            >DRY RUN</span>
             <button
                 type='button'
-                class='btn btn-sm btn-ghost-secondary'
+                class='st-second st-icon'
                 title='Close'
-                @click='router.push("/")'
+                @click='close'
             >
-                <IconArrowLeft :size='20' />
+                <IconX :size='18' />
             </button>
-            <strong class='flex-grow-1'>SimTAK</strong>
-            <span class='badge bg-yellow text-dark'>DRY RUN</span>
         </div>
 
-        <div class='flex-grow-1 overflow-auto p-2 d-flex flex-column gap-2'>
-            <div class='small text-secondary'>
-                Only you see this exercise. Nothing is sent to TAK.
-            </div>
+        <template v-if='ex'>
             <div
-                v-if='state.error'
-                class='alert alert-danger mb-0 p-2'
-                role='alert'
-                v-text='state.error'
-            />
-
-            <template v-if='ex'>
-                <div class='h3 mb-0'>
-                    {{ ex.title }}
-                </div>
+                v-if='ex.status === "failed"'
+                class='st-body'
+            >
                 <div
-                    v-if='ex.status === "failed"'
-                    class='alert alert-danger mb-0 p-2'
+                    class='st-error'
                     role='alert'
                     v-text='ex.error'
                 />
-                <template v-else>
-                    <div>
-                        {{ STATUS[ex.status] ?? ex.status }} · {{ clock(ex.elapsed) }} of {{ clock(ex.duration) }}
-                    </div>
-                    <div class='progress progress-sm'>
-                        <div
-                            class='progress-bar'
-                            :style='{ width: `${Math.min(100, 100 * ex.elapsed / Math.max(1, ex.duration))}%` }'
-                        />
-                    </div>
-                </template>
-                <div class='d-flex gap-2'>
+                <button
+                    type='button'
+                    class='st-second'
+                    :disabled='state.busy'
+                    @click='stop'
+                >
+                    Close
+                </button>
+            </div>
+            <template v-else>
+                <div class='st-play'>
                     <button
-                        v-if='ex.status === "playing" || ex.status === "starting"'
+                        v-if='ex.status === "paused"'
                         type='button'
-                        class='btn flex-fill'
-                        :disabled='state.busy || ex.status === "starting"'
-                        @click='pause'
-                    >
-                        Pause
-                    </button>
-                    <button
-                        v-else-if='ex.status === "paused"'
-                        type='button'
-                        class='btn btn-primary flex-fill'
+                        class='st-icon'
+                        title='Resume'
                         :disabled='state.busy'
                         @click='resume'
                     >
-                        Resume
+                        <IconPlayerPlayFilled :size='18' />
+                    </button>
+                    <button
+                        v-else
+                        type='button'
+                        class='st-second st-icon'
+                        title='Pause'
+                        :disabled='state.busy || ex.status !== "playing"'
+                        @click='pause'
+                    >
+                        <IconPlayerPauseFilled :size='18' />
+                    </button>
+                    <span class='st-clock'>{{ STATUS[ex.status] ?? ex.status }} {{ clock(ex.elapsed) }}</span>
+                    <button
+                        type='button'
+                        class='st-second'
+                        @click='zoomTo'
+                    >
+                        Zoom
                     </button>
                     <button
                         type='button'
-                        class='btn flex-fill'
-                        :class='{ "btn-danger": ex.status !== "failed" }'
+                        class='st-stop'
                         :disabled='state.busy'
                         @click='stop'
                     >
-                        {{ ex.status === 'failed' ? 'Close' : 'Stop' }}
+                        Stop
+                    </button>
+                </div>
+                <div
+                    class='st-tabs'
+                    role='tablist'
+                >
+                    <button
+                        v-for='t in tabs'
+                        :key='t'
+                        type='button'
+                        role='tab'
+                        :aria-selected='tab === t'
+                        @click='chosen = t'
+                    >
+                        {{ t }}
+                        <span
+                            v-if='t !== "Timeline"'
+                            class='st-count'
+                        >{{ t === 'Units' ? ex.units.length : ex.comms.length }}</span>
+                    </button>
+                </div>
+                <div
+                    v-if='tab === "Timeline"'
+                    class='st-body p-0 gap-0 overflow-hidden'
+                >
+                    <div class='st-segmented m-2'>
+                        <button
+                            type='button'
+                            :aria-pressed='view === "lanes"'
+                            @click='view = "lanes"'
+                        >
+                            Lanes
+                        </button>
+                        <button
+                            type='button'
+                            :aria-pressed='view === "list"'
+                            @click='view = "list"'
+                        >
+                            List
+                        </button>
+                    </div>
+                    <SimtakTimeline
+                        class='flex-grow-1'
+                        :view='view'
+                    />
+                </div>
+                <div
+                    v-else
+                    class='st-body'
+                >
+                    <div
+                        v-if='state.error'
+                        class='st-error'
+                        role='alert'
+                        v-text='state.error'
+                    />
+                    <template v-if='tab === "Messages"'>
+                        <p
+                            v-if='!ex.comms.length'
+                            class='st-muted'
+                        >
+                            None yet
+                        </p>
+                        <div
+                            v-for='(m, i) in [...ex.comms].reverse()'
+                            :key='ex.comms.length - i'
+                            class='st-message'
+                        >
+                            <time>{{ clock(m.t) }}</time><b>{{ m.from }}:</b> {{ m.text }}
+                        </div>
+                    </template>
+                    <ul
+                        v-else
+                        class='st-list'
+                    >
+                        <li
+                            v-for='u in ex.units'
+                            :key='u.uid'
+                        >
+                            <span
+                                class='st-dot'
+                                :style='{ background: u.color }'
+                            />
+                            <span class='st-name'>{{ u.callsign }} <span class='st-muted'>{{ u.label }}</span></span>
+                            <span class='st-muted text-nowrap'>{{ u.moving ? `${Math.round(u.speed * 2.237)} mph` : 'still' }}</span>
+                        </li>
+                    </ul>
+                    <p class='st-muted mt-auto'>
+                        Only you see this. {{ ex.messages.toLocaleString() }} updates would have gone to TAK.
+                    </p>
+                </div>
+            </template>
+        </template>
+
+        <template v-else>
+            <div class='st-steps-head'>
+                <h2>New exercise · {{ STEPS[state.step - 1] }}</h2>
+                <ol class='st-steps'>
+                    <li
+                        v-for='(name, i) in STEPS'
+                        :key='name'
+                        :class='{ done: i + 1 < state.step, now: i + 1 === state.step }'
+                        v-text='name'
+                    />
+                </ol>
+            </div>
+            <div
+                ref='body'
+                class='st-body'
+            >
+                <div
+                    v-if='state.error'
+                    class='st-error'
+                    role='alert'
+                    v-text='state.error'
+                />
+                <template v-if='state.step === 1'>
+                    <p class='st-muted'>
+                        What kind of exercise? Pick one, then put it anywhere on the map. Only you see it, and nothing is sent to TAK.
+                    </p>
+                    <div class='st-segmented flex-shrink-0'>
+                        <button
+                            v-for='g in groups'
+                            :key='g'
+                            type='button'
+                            :aria-pressed='g === group'
+                            @click='group = g'
+                            v-text='g'
+                        />
+                    </div>
+                    <button
+                        v-for='s in shown'
+                        :key='s.id'
+                        type='button'
+                        class='st-card'
+                        :aria-pressed='s.id === state.picked'
+                        @click='pick(s.id)'
+                    >
+                        <b v-text='short(s.title)' />
+                        <span v-text='s.about' />
+                        <span>{{ s.units }} units · {{ minutes(s) }} min</span>
+                    </button>
+                </template>
+                <template v-else-if='state.step === 2'>
+                    <div
+                        class='st-tap'
+                        :class='{ done: !state.placing && state.place }'
+                    >
+                        {{ state.placing ? 'Click the map where the middle of the exercise should be.' : 'Placed. The map shows where everything starts.' }}
+                    </div>
+                    <button
+                        v-if='!state.placing'
+                        type='button'
+                        class='st-second'
+                        @click='startPlacing'
+                    >
+                        Move it
                     </button>
                     <button
-                        v-if='ex.status !== "failed"'
+                        v-if='state.place'
                         type='button'
-                        class='btn flex-fill'
+                        class='st-second'
                         @click='zoomTo'
                     >
                         Zoom to it
                     </button>
-                </div>
-
-                <template v-if='ex.status !== "failed"'>
-                    <div class='fw-bold mt-2'>
-                        Messages
-                    </div>
-                    <div
-                        v-if='!ex.comms.length'
-                        class='small text-secondary'
-                    >
-                        None yet
-                    </div>
-                    <div
-                        v-for='(m, i) in [...ex.comms].reverse()'
-                        :key='ex.comms.length - i'
-                        class='small'
-                    >
-                        <span class='text-secondary'>{{ clock(m.t) }}</span> <strong>{{ m.from }}</strong>: {{ m.text }}
-                    </div>
-
-                    <div class='fw-bold mt-2'>
-                        Units ({{ ex.units.length }})
-                    </div>
-                    <div
-                        v-for='u in ex.units'
-                        :key='u.uid'
-                        class='small d-flex'
-                    >
-                        <span class='flex-grow-1 text-truncate'>{{ u.callsign }} <span class='text-secondary'>{{ u.label }}</span></span>
-                        <span class='text-secondary text-nowrap'>{{ u.moving ? `${Math.round(u.speed * 2.237)} mph` : 'still' }}</span>
-                    </div>
-                    <div class='small text-secondary mt-2'>
-                        {{ ex.messages.toLocaleString() }} updates would have gone to TAK.
-                    </div>
                 </template>
-            </template>
-
-            <template v-else>
-                <label class='fw-bold'>
-                    1. Pick a scenario
-                    <select
-                        class='form-select mt-1'
-                        :value='state.picked'
-                        @change='pick(($event.target as HTMLSelectElement).value)'
-                    >
-                        <option value=''>
-                            Choose…
-                        </option>
-                        <optgroup
-                            v-for='g in groups'
-                            :key='g.name'
-                            :label='g.name'
+                <template v-else>
+                    <label class='st-field'>
+                        Turn it to fit the ground: <b>{{ state.turn }}°</b>
+                        <input
+                            type='range'
+                            min='0'
+                            max='355'
+                            step='5'
+                            :value='state.turn'
+                            @input='setTurn(Number(($event.target as HTMLInputElement).value))'
                         >
-                            <option
-                                v-for='s in g.items'
-                                :key='s.id'
-                                :value='s.id'
-                                v-text='s.title'
-                            />
-                        </optgroup>
-                    </select>
-                </label>
-                <div
-                    v-if='picked'
-                    class='small text-secondary'
+                    </label>
+                    <button
+                        type='button'
+                        class='st-second'
+                        @click='zoomTo'
+                    >
+                        Zoom to it
+                    </button>
+                    <p
+                        v-if='picked'
+                        class='st-muted'
+                    >
+                        <b>{{ picked.title }}</b><br>{{ picked.about }} {{ picked.units }} units, {{ minutes(picked) }} min.
+                    </p>
+                </template>
+                <p
+                    v-if='state.version && state.step === 1'
+                    class='st-muted'
                 >
-                    {{ picked.about }} {{ picked.units }} units, {{ Math.round(picked.duration / 60000) }} min.
-                </div>
-
-                <div class='fw-bold mt-2'>
-                    2. Place it
-                </div>
+                    SimTAK {{ state.version }}
+                </p>
+            </div>
+            <div class='st-foot'>
                 <button
                     type='button'
-                    class='btn'
-                    :class='{ "btn-primary": state.placing }'
-                    :disabled='!picked'
-                    @click='state.placing ? cancelPlacing() : startPlacing()'
+                    class='st-second'
+                    @click='cancel'
                 >
-                    {{ state.placing ? 'Click the map… (cancel)' : state.place ? 'Move it' : 'Click a place on the map' }}
+                    Cancel
                 </button>
-
-                <label class='fw-bold mt-2'>
-                    3. Turn it: {{ state.turn }}°
-                    <input
-                        type='range'
-                        class='form-range'
-                        min='0'
-                        max='355'
-                        step='5'
-                        :value='state.turn'
-                        :disabled='!state.place'
-                        @input='setTurn(Number(($event.target as HTMLInputElement).value))'
-                    >
-                </label>
-
-                <div class='d-flex gap-2 mt-2'>
-                    <button
-                        type='button'
-                        class='btn btn-primary flex-fill'
-                        :disabled='!picked || !state.place || state.busy'
-                        @click='play'
-                    >
-                        Play
-                    </button>
-                    <button
-                        type='button'
-                        class='btn flex-fill'
-                        :disabled='!state.place'
-                        @click='zoomTo'
-                    >
-                        Zoom to it
-                    </button>
-                </div>
-            </template>
-            <div
-                v-if='state.version'
-                class='small text-secondary mt-auto pt-2'
-            >
-                SimTAK {{ state.version }}
+                <button
+                    type='button'
+                    class='st-second'
+                    :disabled='state.step === 1'
+                    @click='goTo(state.step - 1)'
+                >
+                    Back
+                </button>
+                <button
+                    v-if='state.step < 3'
+                    type='button'
+                    :disabled='state.step === 1 ? !picked : !state.place'
+                    @click='goTo(state.step + 1)'
+                >
+                    Next
+                </button>
+                <button
+                    v-else
+                    type='button'
+                    :disabled='!picked || !state.place || state.busy'
+                    @click='play'
+                >
+                    <IconPlayerPlayFilled :size='16' /> Play
+                </button>
             </div>
-        </div>
+        </template>
     </div>
 </template>
 
 <script setup lang='ts'>
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { IconArrowLeft } from '@tabler/icons-vue';
-import { cancelPlacing, clock, loadScenarios, pause, pick, play, resume, setTurn, startPlacing, state, stop, zoomTo } from './store.ts';
+import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconX } from '@tabler/icons-vue';
+import SimtakTimeline from './SimtakTimeline.vue';
+import { cancelPlacing, clock, goTo, loadScenarios, pause, pick, play, reset, resume, setTurn, startPlacing, state, stop, zoomTo } from './store.ts';
 import type { Scenario } from './store.ts';
+import { wide } from './wide.ts';
 
 const STATUS: Record<string, string> = { starting: 'Starting', playing: 'Playing', paused: 'Paused', finished: 'Finished' };
+const STEPS = ['Scenario', 'Place', 'Turn'];
 
 const router = useRouter();
+const body = useTemplateRef<HTMLElement>('body');
 const ex = computed(() => state.exercise);
 const picked = computed(() => state.scenarios.find((s) => s.id === state.picked));
-const groups = computed(() => {
-    const byName = new Map<string, Scenario[]>();
-    for (const s of state.scenarios) byName.set(s.group, [...(byName.get(s.group) ?? []), s]);
-    return [...byName].map(([name, items]) => ({ name, items }));
-});
+const groups = computed(() => [...new Set(state.scenarios.map((s) => s.group))]);
+const wanted = ref(picked.value?.group ?? '');
+const group = computed({ get: () => wanted.value || groups.value[0], set: (g: string) => { wanted.value = g; } });
+const shown = computed(() => state.scenarios.filter((s) => s.group === group.value));
+/** "Flood rescue 4 — Priority rescue" without its group and number */
+const short = (title: string) => title.split(' — ').pop() ?? title;
+const minutes = (s: Scenario) => Math.round(s.duration / 60000);
 
-onMounted(() => { void loadScenarios(); });
+// The timeline is at the bottom of the map when there is room for it
+const tabs = computed(() => wide.value ? ['Messages', 'Units'] : ['Messages', 'Units', 'Timeline']);
+const chosen = ref('Messages');
+const tab = computed(() => tabs.value.includes(chosen.value) ? chosen.value : 'Messages');
+const view = ref<'lanes' | 'list'>('lanes');
+
+watch(() => state.step, () => { body.value?.scrollTo(0, 0); });
+
+function close(): void {
+    void router.push('/');
+}
+function cancel(): void {
+    reset();
+    close();
+}
+
+onMounted(() => {
+    void loadScenarios();
+    // Back to the step they were on, still waiting for a click if that is what it needs
+    if (!state.exercise && state.step === 2 && !state.place) startPlacing();
+});
 onUnmounted(cancelPlacing);
 </script>
-
-<style scoped>
-/* On a phone CloudTAK gives a menu no frame of its own: keep the map in view above it. */
-@media (max-width: 600px) {
-    .simtak-panel {
-        position: fixed;
-        inset: auto 0 0 0;
-        height: 55dvh !important;
-        z-index: 1030;
-        background: var(--tblr-bg-surface, #182433);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-}
-</style>

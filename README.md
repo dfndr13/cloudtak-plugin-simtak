@@ -7,8 +7,8 @@ Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios, put
 ## Use
 
 1. Main menu → **SimTAK**.
-2. Pick a scenario, click a place on the map, and turn it with the slider. The map shows where everything starts.
-3. **Play**. Pause, resume and stop from the panel or from the bar at the bottom of the map.
+2. Follow the three steps: pick a scenario, click a place on the map, and turn it with the slider. The map shows where everything starts.
+3. **Play**. Pause, resume and stop from the panel or from the bar at the bottom of the map. The timeline shows when each unit appears, gets an order or circles, and which messages are still to come, as lanes or as a list.
 
 The exercise runs on the server, so closing the panel or reloading the page does not end it. It stops when you press Stop, when nobody has CloudTAK open on it for 10 minutes, or after 4 hours. It does not come back by itself after a CloudTAK restart.
 
@@ -41,4 +41,4 @@ Units that drive on roads ask a public OpenStreetMap routing service for the way
 
 ## License
 
-AGPL-3.0, like CloudTAK. The files in `engine/` except `worker.js` are SimTAK's, under the MIT License (`engine/LICENSE`). See also `THIRD-PARTY-NOTICES.md`.
+AGPL-3.0, like CloudTAK. The files in `engine/` except `worker.js` are SimTAK's, under the MIT License (`engine/LICENSE`). The look of the panel and timeline is adapted from [TAK Training](https://github.com/jdlee77/taktraining) (MIT). See also `THIRD-PARTY-NOTICES.md`.

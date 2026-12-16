@@ -4,7 +4,7 @@
 
 https://github.com/jdlee77/taktraining
 
-Parts of `backend/roads.js` (road routing and line simplification) are adapted from this project.
+Adapted from this project: parts of `engine/roads.js` (road routing and line simplification), and the look of the panel, wizard and timeline in `plugin/lib/` (`simtak.css` and the `.vue` files).
 
 ```
 MIT License

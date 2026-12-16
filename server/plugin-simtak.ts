@@ -3,7 +3,7 @@
  * An exercise belongs to the person who started it, and only they can see it.
  *
  * - GET    /simtak/scenarios              The ready-made scenarios
- * - GET    /simtak/scenarios/:scenario    Where things start, for the map preview
+ * - GET    /simtak/scenarios/:scenario    Where things start and what happens when
  * - GET    /simtak/exercise               My exercise and everything on its map
  * - POST   /simtak/exercise               Start one
  * - POST   /simtak/exercise/:command      pause or resume
@@ -110,7 +110,7 @@ export default async function router(schema: Schema, config: ConfigStateless) {
     await schema.get('/simtak/scenarios/:scenario', {
         name: 'SimTAK Scenario Preview',
         group: 'SimTAK',
-        description: 'Where everything in a scenario starts, in metres from its middle',
+        description: 'Where everything in a scenario starts, in metres from its middle, and its timeline in milliseconds',
         params: Type.Object({ scenario: Type.String({ maxLength: 100 }) }),
         res: Type.Object({
             preview: Type.Array(Type.Object({
@@ -120,13 +120,23 @@ export default async function router(schema: Schema, config: ConfigStateless) {
                 north: Type.Number(),
                 radius: Type.Number(),
             })),
+            timeline: Type.Object({
+                lanes: Type.Array(Type.Object({
+                    label: Type.String(),
+                    from: Type.Integer(),
+                    orders: Type.Array(Type.Integer()),
+                    circling: Type.Array(Type.Array(Type.Integer())),
+                })),
+                events: Type.Array(Type.Object({ t: Type.Integer(), label: Type.String() })),
+                messages: Type.Array(Type.Object({ t: Type.Integer(), from: Type.String(), text: Type.String() })),
+            }),
         }),
     }, async (req, res) => {
         try {
             await Auth.as_user(config, req);
             const found = SCENARIOS.find((s) => s.id === req.params.scenario);
             if (!found) throw new Err(404, null, 'That scenario does not exist.');
-            res.json({ preview: found.preview });
+            res.json({ preview: found.preview, timeline: found.timeline });
         } catch (err) {
             Err.respond(err, res);
         }

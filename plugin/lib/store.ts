@@ -5,6 +5,11 @@ import { SimtakLayers } from './layers.ts';
 
 export type Scenario = { id: string; title: string; group: string; about: string; duration: number; units: number };
 export type PreviewItem = { kind: string; label: string; east: number; north: number; radius: number };
+export type Timeline = {
+    lanes: Array<{ label: string; from: number; orders: number[]; circling: number[][] }>;
+    events: Array<{ t: number; label: string }>;
+    messages: Array<{ t: number; from: string; text: string }>;
+};
 export type Unit = {
     uid: string; callsign: string; type: string; label: string; affiliation: string; color: string; glyph: string; sidc: string;
     lat: number; lon: number; alt: number; moving: boolean; course: number; speed: number;
@@ -17,6 +22,7 @@ export type Exercise = {
     units: Unit[]; hazards: Hazard[]; lines: Line[];
     comms: Array<{ from: string; text: string; kind: string; t: number }>;
 };
+type Detail = { preview: PreviewItem[]; timeline: Timeline };
 type Answer = { exercise: Exercise | null };
 
 const POLL_MS = 1000;
@@ -26,6 +32,13 @@ export const state = reactive({
     scenarios: [] as Scenario[],
     picked: '',
     preview: [] as PreviewItem[],
+    /** What happens when, for the scenario named in timelineOf */
+    timeline: null as Timeline | null,
+    timelineOf: '',
+    /** The bottom timeline is showing */
+    timelineOpen: true,
+    /** The wizard: 1 scenario, 2 place, 3 turn */
+    step: 1,
     place: null as { lat: number; lon: number } | null,
     turn: 0,
     placing: false,
@@ -70,9 +83,22 @@ function draw(): void {
 
 function show(exercise: Exercise | null): void {
     state.exercise = exercise;
+    if (exercise && state.timelineOf !== exercise.scenario) void loadTimeline(exercise.scenario);
     draw();
     clearTimeout(timer);
     if (exercise && exercise.status !== 'failed') timer = setTimeout(() => { void poll(); }, POLL_MS);
+}
+
+/** After a page reload the exercise is there but its timeline is not */
+async function loadTimeline(id: string): Promise<void> {
+    state.timelineOf = id;
+    state.timeline = null;
+    try {
+        const { timeline } = await call<Detail>(`scenarios/${encodeURIComponent(id)}`);
+        if (state.timelineOf === id) state.timeline = timeline;
+    } catch {
+        if (state.timelineOf === id) state.timelineOf = '';     // tried again at the next report
+    }
 }
 
 async function poll(): Promise<void> {
@@ -111,9 +137,11 @@ export async function pick(id: string): Promise<void> {
     draw();
     if (!id) return;
     try {
-        const { preview } = await call<{ preview: PreviewItem[] }>(`scenarios/${encodeURIComponent(id)}`);
+        const { preview, timeline } = await call<Detail>(`scenarios/${encodeURIComponent(id)}`);
         if (state.picked !== id) return;
         state.preview = preview;
+        state.timeline = timeline;
+        state.timelineOf = id;
         draw();
     } catch (err) {
         state.error = text(err);
@@ -158,6 +186,21 @@ export function cancelPlacing(): void {
     state.placing = false;
 }
 
+export function goTo(step: number): void {
+    cancelPlacing();
+    state.step = step;
+    if (step === 2 && !state.place) startPlacing();
+}
+
+/** Forget the choices made so far */
+export function reset(): void {
+    cancelPlacing();
+    state.place = null;
+    state.turn = 0;
+    state.step = 1;
+    void pick('');
+}
+
 /** Show the whole scenario on the map. */
 export function zoomTo(): void {
     if (!api) return;
@@ -191,9 +234,13 @@ export async function play(): Promise<void> {
 }
 export const pause = () => act('exercise/pause', 'POST');
 export const resume = () => act('exercise/resume', 'POST');
-export const stop = () => act('exercise', 'DELETE');
+export async function stop(): Promise<void> {
+    await act('exercise', 'DELETE');
+    // Ready to play again in the same place, unless the page was reloaded in between
+    if (!state.exercise) state.step = state.picked && state.place ? 3 : 1;
+}
 
 export function clock(ms: number): string {
     const s = Math.floor(ms / 1000);
-    return `${String(Math.floor(s / 60))}:${String(s % 60).padStart(2, '0')}`;
+    return `+${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }

@@ -23,11 +23,24 @@ const scenarios = fs.readdirSync(new URL('engine/scenarios/', root)).filter((f) 
     north: Math.round((a.lat - s.origin[0]) * M),
     radius: Math.round(a.endRadius || a.startRadius || 0),
   }));
+  // When units appear and get orders, and when messages go out, for the timeline.
+  const duration = Math.max(...s.actions.map((a) => a.t));
+  const lanes = s.actions.filter((a) => a.action === 'spawn').map((unit) => {
+    const orders = s.actions.filter((a) => a.uid === unit.uid && ['mode', 'altitude', 'affiliation', 'stop'].includes(a.action)).sort((a, b) => a.t - b.t);
+    const modes = orders.filter((a) => a.action === 'mode');
+    return {
+      label: String(unit.callsign || unit.uid), from: unit.t,
+      orders: [...new Set(orders.map((a) => a.t).filter((t) => t > unit.t + 1000))],
+      circling: modes.flatMap((a, i) => (['orbit', 'pattern'].includes(a.mode) ? [[a.t, modes[i + 1] ? modes[i + 1].t : duration]] : [])),
+    };
+  });
+  const events = s.actions.filter((a) => ['fire', 'flood', 'zone', 'fault'].includes(a.action) && a.label && !(a.lat === 0 && a.lon === 0)).map((a) => ({ t: a.t, label: String(a.label) }));
+  const messages = s.actions.filter((a) => a.action === 'message').map((a) => ({ t: a.t, from: String(a.from || ''), text: String(a.text || '') }));
   return {
     id: f.slice(0, -5), title: s.title, group: s.group, about: s.about,
-    duration: Math.max(...s.actions.map((a) => a.t)),
+    duration,
     units: s.actions.filter((a) => a.action === 'spawn').length,
-    origin: s.origin, preview, actions: JSON.stringify(s.actions),
+    origin: s.origin, preview, timeline: { lanes, events, messages }, actions: JSON.stringify(s.actions),
   };
 });
 
@@ -35,6 +48,11 @@ const out = `// Made by scripts/build.mjs in the SimTAK plugin: change engine/ t
 export const VERSION = ${JSON.stringify(read('VERSION').trim())};
 
 export type PreviewItem = { kind: string; label: string; east: number; north: number; radius: number };
+export type Timeline = {
+    lanes: Array<{ label: string; from: number; orders: number[]; circling: number[][] }>;
+    events: Array<{ t: number; label: string }>;
+    messages: Array<{ t: number; from: string; text: string }>;
+};
 export type Scenario = {
     id: string; title: string; group: string; about: string;
     /** Milliseconds */
@@ -42,6 +60,7 @@ export type Scenario = {
     units: number;
     origin: number[];
     preview: PreviewItem[];
+    timeline: Timeline;
     /** JSON text: only read when the scenario is started */
     actions: string;
 };

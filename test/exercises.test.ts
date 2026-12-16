@@ -49,6 +49,15 @@ test('every scenario starts', async () => {
     }
 });
 
+test('the timeline has every unit, and nothing after the end', () => {
+    for (const s of SCENARIOS) {
+        assert.equal(s.timeline.lanes.length, s.units, s.id);
+        assert.ok(s.timeline.messages.length, s.id);
+        const times = [...s.timeline.lanes.flatMap((l) => [l.from, ...l.orders, ...l.circling.flat()]), ...s.timeline.events.map((e) => e.t), ...s.timeline.messages.map((m) => m.t)];
+        assert.ok(times.every((t) => t >= 0 && t <= s.duration), s.id);
+    }
+});
+
 test('one exercise per person, and a limit for the server', () => {
     const x = make({ source: 'setInterval(() => {}, 1000)' });
     for (let i = 0; i < LIMITS.exercises; i++) x.start(`p${i}`, at);

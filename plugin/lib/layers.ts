@@ -5,7 +5,7 @@
 import type { Map as MLMap, GeoJSONSource, LayerSpecification } from 'maplibre-gl';
 import type { Exercise, PreviewItem } from './store.ts';
 
-const AREAS = 'simtak-areas', POINTS = 'simtak-points';
+const AREAS = 'simtak-areas', POINTS = 'simtak-points', TAG = 'simtak-tag';
 const M = 111320, RAD = Math.PI / 180;
 const COLORS: Record<string, string> = { unit: '#35a6ff', fire: '#ff7a38', flood: '#2b83ff', zone: '#b86bff', incident: '#ffd23f' };
 
@@ -28,8 +28,11 @@ const LAYERS: LayerSpecification[] = [
     },
     {
         id: 'simtak-label', type: 'symbol', source: POINTS, minzoom: 9,
-        layout: { 'text-field': ['get', 'label'], 'text-size': 12, 'text-offset': [0, 1.5], 'text-anchor': 'top' },
-        paint: { 'text-color': '#ffffff', 'text-halo-color': '#000000', 'text-halo-width': 1.5 },
+        layout: {
+            'text-field': ['get', 'label'], 'text-size': 12, 'text-offset': [1.9, 0], 'text-anchor': 'left', 'text-max-width': 14,
+            'icon-image': TAG, 'icon-text-fit': 'both', 'icon-text-fit-padding': [2, 5, 2, 5],
+        },
+        paint: { 'text-color': '#ffffff' },
     },
 ];
 
@@ -102,8 +105,8 @@ export class SimtakLayers {
         // Leave room for CloudTAK's bars and this panel: below on a phone, on the right otherwise
         const { clientWidth: wide, clientHeight: high } = this.map.getContainer();
         const padding = wide <= 600
-            ? { top: 90, bottom: Math.round(high * 0.58), left: 30, right: 30 }
-            : { top: 90, bottom: 80, left: 80, right: Math.min(440, Math.round(wide * 0.4)) };
+            ? { top: 90, bottom: Math.round(high * 0.58), left: 70, right: 100 }
+            : { top: 90, bottom: ex && wide >= 1200 ? Math.min(320, Math.round(high * 0.35)) : 80, left: 80, right: Math.min(440, Math.round(wide * 0.4)) };
         this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding, maxZoom: 16 });
     }
 
@@ -124,7 +127,22 @@ export class SimtakLayers {
             if (source) source.setData(data);
             else this.map.addSource(id, { type: 'geojson', data });
         }
+        this.tag();
         for (const layer of LAYERS) if (!this.map.getLayer(layer.id)) this.map.addLayer(layer);
+    }
+
+    /** The dark box behind a name: its middle stretches to fit the text */
+    private tag(): void {
+        if (this.map.hasImage(TAG)) return;
+        const size = 24, canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = 'rgba(15, 20, 24, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, size, size, 6);
+        ctx.fill();
+        this.map.addImage(TAG, ctx.getImageData(0, 0, size, size), { pixelRatio: 2, stretchX: [[8, 16]], stretchY: [[8, 16]], content: [2, 2, 22, 22] });
     }
 
     /** A round badge with the service's letters, as on SimTAK's own map */

@@ -9,6 +9,7 @@ import type { PluginAPI, PluginInstance } from '@tak-ps/cloudtak';
 import { IconFlag } from '@tabler/icons-vue';
 import SimtakPanel from './lib/SimtakPanel.vue';
 import SimtakBar from './lib/SimtakBar.vue';
+import './lib/simtak.css';
 import { attach, detach, state } from './lib/store.ts';
 
 const KEY = 'plugin-simtak';
