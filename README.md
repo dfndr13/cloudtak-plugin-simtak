@@ -8,7 +8,7 @@ Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios, put
 
 ## Credits
 
-The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapted from **[TAK Training](https://github.com/jdlee77/taktraining)** by Jon Lee, and so is part of the code that routes units along roads. Thank you. TAK Training is under the MIT License; its full text is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). SimTAK is a separate project and is not made or supported by TAK Training's author.
+The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapted from **[TAK Training](https://github.com/jdlee77/taktraining)** by Jon Lee, and so is part of the code that routes units along roads. Thank you. TAK Training is under the MIT License; its full text is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Features
 
