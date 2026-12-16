@@ -6,6 +6,10 @@ Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios, put
 
 ![An exercise playing: units on the map, messages in the panel, and the timeline along the bottom](docs/playing.png)
 
+## Credits
+
+The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapted from **[TAK Training](https://github.com/jdlee77/taktraining)** by Jon Lee, and so is part of the code that routes units along roads. Thank you. TAK Training is under the MIT License; its full text is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). SimTAK is a separate project and is not made or supported by TAK Training's author.
+
 ## Features
 
 - **36 ready-made scenarios**: flood rescue, coastal storm and windstorm, with radio messages. They work anywhere in the world.
@@ -111,4 +115,4 @@ Exercises are kept in memory by one API process. A CloudTAK set up with several 
 
 ## License
 
-AGPL-3.0, like CloudTAK. The files in `engine/` except `worker.js`, `adjust.js` and `spacing.js` are SimTAK's, under the MIT License (`engine/LICENSE`). The look of the panel and timeline is adapted from [TAK Training](https://github.com/jdlee77/taktraining) (MIT). See also `THIRD-PARTY-NOTICES.md`.
+AGPL-3.0, like CloudTAK. The files in `engine/` except `worker.js`, `adjust.js` and `spacing.js` are SimTAK's, under the MIT License (`engine/LICENSE`). What is adapted from TAK Training is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
