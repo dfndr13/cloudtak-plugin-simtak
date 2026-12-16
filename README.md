@@ -4,11 +4,27 @@ Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios, put
 
 **This version is a dry run.** Only the person who starts an exercise sees it, and nothing is sent to a TAK Server: the plugin has no code that can.
 
+![An exercise playing: units on the map, messages in the panel, and the timeline along the bottom](docs/playing.png)
+
 ## Use
 
 1. Main menu → **SimTAK**.
-2. Follow the three steps: pick a scenario, click a place on the map, and turn it with the slider. The map shows where everything starts.
-3. **Play**. Pause, resume and stop from the panel or from the bar at the bottom of the map. The timeline shows when each unit appears, gets an order or circles, and which messages are still to come, as lanes or as a list.
+2. **Scenario**: pick one of the cards. They come in three groups: flood rescue, coastal storm and windstorm.
+3. **Place**: click the map where the middle of the exercise should be. The map shows where everything starts.
+4. **Turn**: use the slider to fit it to the ground, then press **Play**.
+
+While it plays:
+
+- The panel has tabs for the messages so far and for the units with their speed. **Zoom** shows the whole exercise.
+- The newest message pops up at the bottom of the map for ten seconds.
+- The timeline has a lane for each unit: the bar starts when the unit appears, stripes mean it is circling or flying a pattern, and a white line is a new order. Yellow flags are events on the map, and dots are messages, grey until they are sent. **List** shows the same as text. The arrow hides it.
+- Pause, resume and stop from the panel or from the bar at the bottom of the map.
+
+On a phone or in a window under 1200 pixels wide, the timeline is a tab in the panel.
+
+The speed cannot be changed and you cannot jump to another time.
+
+![Picking a scenario](docs/pick.png)
 
 The exercise runs on the server, so closing the panel or reloading the page does not end it. It stops when you press Stop, when nobody has CloudTAK open on it for 10 minutes, or after 4 hours. It does not come back by itself after a CloudTAK restart.
 
@@ -37,7 +53,7 @@ Units that drive on roads ask a public OpenStreetMap routing service for the way
 
 ## Develop
 
-`engine/` is copied from [SimTAK](https://github.com/dfndr13/simtak) (`engine/SOURCE` is the commit). After changing it, or `VERSION`, run `npm run build` to write `server/bundle.ts`, then `npm test`. Needs Node 24 or later and nothing to install.
+`engine/` is copied from [SimTAK](https://github.com/dfndr13/simtak) (`engine/SOURCE` is the commit). After changing it, `VERSION` or `scripts/build.mjs`, run `npm run build` to write `server/bundle.ts` (the engine, the scenarios and their timelines), then `npm test`. Needs Node 24 or later and nothing to install.
 
 ## License
 

@@ -2,4 +2,11 @@
 
 ## 0.1.0
 
-First version, dry run only: pick a ready-made scenario, place it, turn it, play, pause and stop, with a timeline of every unit and message. The look is adapted from TAK Training. Nothing is sent to a TAK Server.
+First version. Dry run only: nothing is sent to a TAK Server.
+
+- 36 ready-made scenarios, set up in three steps: scenario, place, turn.
+- Play, pause, resume and stop, from the panel or the bar at the bottom of the map.
+- Timeline with a lane per unit or as a list, message pop-ups, and tabs for messages and units.
+- Works on a phone.
+- Each exercise runs in its own small process, so a problem in one cannot stop CloudTAK.
+- The look is adapted from TAK Training.
