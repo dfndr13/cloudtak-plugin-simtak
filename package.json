@@ -5,6 +5,6 @@
   "private": true,
   "type": "module",
   "description": "SimTAK for CloudTAK: training scenarios on the CloudTAK map. Keep version equal to VERSION and plugin/package.json.",
-  "cloudtak": { "minVersion": "14.17.0", "maxTested": "14.17.3" },
+  "cloudtak": { "minVersion": "14.17.0", "maxTested": "14.17.4" },
   "scripts": { "build": "node scripts/build.mjs", "test": "node scripts/build.mjs --check && NODE_OPTIONS=--max-old-space-size=6144 node --test test/*.test.ts" }
 }
