@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- The tab with your own scenarios is now called **Custom** (was Mine).
+
 ## 0.8.0
 
 - **Make your own scenario**: add aircraft, vehicles, fires, floods, restricted areas and incidents on the map, give units orders, and write the messages. Start from nothing, or make any ready-made scenario your own.

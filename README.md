@@ -29,7 +29,7 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 ## Use
 
 1. Main menu → **SimTAK**.
-2. **Scenario**: pick one of the cards. They come in three groups: flood rescue, coastal storm and windstorm. **Mine** has the ones you made.
+2. **Scenario**: pick one of the cards. They come in three groups: flood rescue, coastal storm and windstorm. **Custom** has the ones you made.
 3. **Place**: click the map where the middle of the exercise should be. The map shows where everything starts.
 4. **Turn**: use the slider to fit it to the ground. If it looks right, press **Just go with it** and it plays.
 5. **Adjust** (if you want): move anything that landed in an odd place, like rising water in the middle of a field. Drag it on the map, or click it, or its name in the list, and then click where it should be. **Put all back** undoes it. Then press **Play**.
@@ -78,7 +78,7 @@ Like everything else in this version, only you see alerts. They are not sent to 
 
 ### Make your own scenario
 
-**Mine** → **New scenario**. Give it a name and say how long it lasts.
+**Custom** → **New scenario**. Give it a name and say how long it lasts.
 
 - **Add** a unit, fire, flood, restricted area or incident, then click the map where it goes. Drag it to move it.
 - Press something in the list, or on the map, to change it: its name, when it appears, and for fires and floods how big they get and how fast.
