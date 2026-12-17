@@ -1,6 +1,6 @@
 # SimTAK for CloudTAK
 
-Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios, put it anywhere in the world, turn it to fit the ground, and play it.
+Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios or make your own, put it anywhere in the world, turn it to fit the ground, and play it.
 
 **This version is a dry run.** Only the person who starts an exercise sees it, and nothing is sent to a TAK Server: the plugin has no code that can.
 
@@ -13,6 +13,9 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 ## Features
 
 - **36 ready-made scenarios**: flood rescue, coastal storm and windstorm, with radio messages. They work anywhere in the world.
+- **Your own scenarios**: make one from nothing, or change a ready-made one as much as you like.
+- **911 alerts**: any unit can press its emergency button, when you say so or at a planned time.
+- **Speed**: play at 1×, 2×, 5× or 10×.
 - **Place and turn**: click the map where it should happen and turn it to fit the ground.
 - **Move anything**: drag a flood to the river, or press **Just go with it** and play.
 - **Staging spots**: finds airports, helipads, parking lots and stations for units to start from, and real water for floods.
@@ -26,7 +29,7 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 ## Use
 
 1. Main menu → **SimTAK**.
-2. **Scenario**: pick one of the cards. They come in three groups: flood rescue, coastal storm and windstorm.
+2. **Scenario**: pick one of the cards. They come in three groups: flood rescue, coastal storm and windstorm. **Mine** has the ones you made.
 3. **Place**: click the map where the middle of the exercise should be. The map shows where everything starts.
 4. **Turn**: use the slider to fit it to the ground. If it looks right, press **Just go with it** and it plays.
 5. **Adjust** (if you want): move anything that landed in an odd place, like rising water in the middle of a field. Drag it on the map, or click it, or its name in the list, and then click where it should be. **Put all back** undoes it. Then press **Play**.
@@ -38,8 +41,9 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 | Planes | an airport |
 | Helicopters | a helipad or airport, or else a hospital |
 | Drones | a parking lot, fire station or police station near where they work |
-| Fire engines | a fire station |
+| Fire trucks and ambulances | a fire station |
 | Police cars | a police station |
+| Search teams and other vehicles | a parking lot, fire station or police station |
 
 The list says what was found and how far away it is; **Other** tries the next place. Places inside a flood or fire are skipped. Units already flying, storm surge and whatever you moved yourself are left alone, and so is anything with no suitable place nearby. These are only likely places: the map does not know about wires, traffic, or whether you may use them. Finding a river for a flood also takes along the incidents in the water. Units stay on their spots when you move or turn the scenario.
 
@@ -56,11 +60,41 @@ While it plays:
 
 On a phone or in a window under 1200 pixels wide, the timeline is a tab in the panel.
 
-The speed cannot be changed and you cannot jump to another time.
+**Speed** plays it at 1×, 2×, 5× or 10×. Units fly the same paths, only sooner. You cannot jump to another time.
 
 ![Picking a scenario](docs/pick.png)
 
 The exercise runs on the server, so closing the panel or reloading the page does not end it. It stops when you press Stop, when nobody has CloudTAK open on it for 10 minutes, or after 4 hours. It does not come back by itself after a CloudTAK restart.
+
+### 911 alerts
+
+In the **Units** list, press **911** on a unit and choose: 911 alert, Ring the bell or In contact. The unit turns red on the map and in the list, the message pops up, and the timeline marks it. **Cancel** ends it.
+
+To plan one, press **Edit** on a unit in the Adjust step, then **Add a 911 alert**, and say when it starts and ends. Without an end it stays on until the scenario is over.
+
+Like everything else in this version, only you see alerts. They are not sent to TAK.
+
+![A 911 alert while it plays](docs/alert.png)
+
+### Make your own scenario
+
+**Mine** → **New scenario**. Give it a name and say how long it lasts.
+
+- **Add** a unit, fire, flood, restricted area or incident, then click the map where it goes. Drag it to move it.
+- Press something in the list, or on the map, to change it: its name, when it appears, and for fires and floods how big they get and how fast.
+- **Orders** tell a unit what to do and when. Aircraft can fly to a place, circle, search an area, and climb or descend. Vehicles drive by road, or straight there. Any unit can stop, change side or leave the map. For a flight the panel says about when it gets there.
+- **Messages** have a time, who says it, and what is said.
+- **Save and play** takes you to the Adjust step with everything where you put it. **Save** only keeps it.
+
+Times are minutes:seconds from the start, so `2:30` is two and a half minutes in.
+
+To change a ready-made scenario beyond names and places, put it on the map and press **Make it my own** in the Adjust step. You get a copy with everything you moved and renamed, and the ready-made one stays as it was.
+
+Your scenarios are kept in this browser, on this computer. Clearing the browser's data removes them, so **Download** the ones you want to keep. **Open a file** brings one back, also on another computer. Something you were still making comes back after reloading the page.
+
+A scenario can have 60 units, 60 other things on the map and 200 messages, and last up to 4 hours.
+
+![Making a scenario](docs/build.png)
 
 ### Change names, types and heights
 
@@ -105,6 +139,7 @@ Units that drive on roads ask a public OpenStreetMap routing service for the way
 - The plugin uses CloudTAK's plugin interface and none of its internal components. A daily check builds it with the latest CloudTAK release.
 - Each exercise runs in its own small process with 96 MB of memory for its data. If it crashes, hangs or runs out of memory, that exercise stops with a message and CloudTAK carries on. The tests do all of these on purpose.
 - One exercise per person, five per server.
+- Own scenarios are checked by the server each time and never kept there.
 - No database tables, and the exercise's process gets none of CloudTAK's passwords or keys.
 
 Exercises are kept in memory by one API process. A CloudTAK set up with several API processes is not supported.
@@ -115,4 +150,4 @@ Exercises are kept in memory by one API process. A CloudTAK set up with several 
 
 ## License
 
-AGPL-3.0, like CloudTAK. The files in `engine/` except `worker.js`, `adjust.js` and `spacing.js` are SimTAK's, under the MIT License (`engine/LICENSE`). What is adapted from TAK Training is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+AGPL-3.0, like CloudTAK. The files in `engine/` except `worker.js`, `clock.js`, `adjust.js` and `spacing.js` are SimTAK's, under the MIT License (`engine/LICENSE`). What is adapted from TAK Training is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

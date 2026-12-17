@@ -3,9 +3,11 @@
 // wants to send is only counted.
 const MAX_ITEMS = 200;          // units, and hazards + lines
 const MAX_COMMS = 100;
-const REPORT_MS = 1000;
+const REPORT_MS = 500;
+const WATCH_MS = 1000;          // in exercise time
+const MAX_ALERTS = 200;
 
-let status = 'playing', elapsed = 0, messages = 0, comms = [], opening = true;
+let status = 'playing', elapsed = 0, messages = 0, comms = [], opening = true, end = 0, alerts = [];
 
 const spacing = globalThis.createSpacing();
 const sim = globalThis.createSimEngine({
@@ -13,18 +15,42 @@ const sim = globalThis.createSimEngine({
   findRoute: (from, to, profile) => roadRoute(from, to, profile),
   view: {
     pushComms: (m) => {
-      comms.push({ from: String(m.from || ''), text: String(m.text || ''), kind: String(m.kind || 'message'), t: opening ? 0 : Math.round(sim.playbackClockNow()) });
+      comms.push({ from: String(m.from || ''), text: String(m.text || ''), kind: String(m.kind || 'message'), t: opening ? 0 : time() });
       if (comms.length > MAX_COMMS) comms = comms.slice(-MAX_COMMS);
     },
     clearComms: () => { comms = []; },
-    scStatus: (text) => { if (text === 'playback complete') status = 'finished'; },
+    scStatus: (text) => { if (text === 'playback complete') { status = 'finished'; elapsed = Math.max(elapsed, end); } },
   },
 });
 
 const placed = (o) => !(o.lat === 0 && o.lon === 0);      // 0,0 means "clear this one" in scenarios
 const isColor = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
 
+/** Where the exercise is; the engine's clock goes back when it is done */
+const time = () => (status === 'finished' ? elapsed : Math.max(0, Math.round(sim.playbackClockNow())));
+
+/** When each alert went on and off, for the timeline */
+function watchAlerts() {
+  const t = time();
+  for (const a of alerts) {
+    if (!a.now) continue;
+    a.to = t;
+    if (sim.units[a.unit]?.alert !== a.kind) a.now = false;
+  }
+  for (const u of Object.values(sim.units)) {
+    if (u.alert && !alerts.some((a) => a.now && a.unit === u.uid)) alerts.push({ unit: u.uid, name: String(u.callsign || u.uid), kind: u.alert, from: t, to: t, now: true });
+  }
+  if (alerts.length > MAX_ALERTS) alerts = alerts.slice(-MAX_ALERTS);
+}
+/** Looked at in exercise time, so nothing is missed when it plays faster */
+function watch() {
+  if (status !== 'playing') return;
+  watchAlerts();
+  spacing.check(time(), Object.values(sim.units).map((u) => ({ uid: u.uid, callsign: String(u.callsign || u.uid), lat: u.lat, lon: u.lon, air: sim.TYPE_META[u.type]?.dim === 'air', alt: Math.round(u.alt || 0) })));
+}
+
 function report() {
+  watchAlerts();
   const units = Object.values(sim.units).map((u) => {
     const meta = sim.TYPE_META[u.type] || {}, aff = sim.affOf(u);
     return {
@@ -32,6 +58,7 @@ function report() {
       affiliation: aff.label, color: (meta.glyph && meta.glyph.c) || aff.color, glyph: (meta.glyph && meta.glyph.t) || '',
       sidc: meta.sidc ? meta.sidc.slice(0, 3) + aff.sid + meta.sidc.slice(4) : '',
       lat: u.lat, lon: u.lon, air: meta.dim === 'air', alt: Math.round(u.alt || 0), altTarget: u.altTarget == null ? null : Math.round(u.altTarget), moving: Boolean(u.track),
+      alert: u.alert || '',
       course: u.track ? Math.round(u.track.course) : 0, speed: u.track ? Math.round(u.track.speed * 10) / 10 : 0,
     };
   });
@@ -48,15 +75,21 @@ function report() {
   const lines = Object.entries(sim.lines).filter(([, l]) => Array.isArray(l.from) && Array.isArray(l.to)).map(([id, l]) => (
     { id, label: String(l.label || ''), color: isColor(l.color) ? l.color : '#ffd23f', from: l.from, to: l.to }));
   if (units.length > MAX_ITEMS || hazards.length + lines.length > MAX_ITEMS) throw new Error(`too many items (limit ${MAX_ITEMS})`);
-  // The engine's clock goes back when it is done
-  if (status !== 'finished') elapsed = Math.max(0, Math.round(sim.playbackClockNow()));
-  const conflicts = status === 'playing' ? spacing.check(elapsed, units) : spacing.list();
-  process.send({ status, elapsed, conflicts, messages, units, hazards, lines, comms });
+  elapsed = time();
+  process.send({ status, elapsed, alerts, conflicts: spacing.list(), messages, units, hazards, lines, comms });
 }
 
 process.on('message', (cmd) => {
   if (cmd.limits) spacing.setLimits(cmd.limits);
   if (cmd.actions) { begin(cmd); return; }
+  clock.run();             // what was due before this
+  if (cmd.limits) watch();
+  if (cmd.speed) clock.setSpeed(cmd.speed);
+  if (cmd.alert) {
+    const u = sim.units[cmd.alert.unit];
+    // A unit that is gone or not there yet has nobody to press the button
+    if (u && u.live && (cmd.alert.kind ? !sim.isSilent(u) : u.alert)) sim.setAlert(u, cmd.alert.kind ? { state: 'on', kind: cmd.alert.kind } : { state: 'cancel' });
+  }
   if (cmd === 'pause' && status === 'playing') { sim.pause(); status = 'paused'; }
   else if (cmd === 'resume' && status === 'paused') { status = 'playing'; sim.resume(); }
   report();
@@ -64,9 +97,12 @@ process.on('message', (cmd) => {
 
 function begin({ actions, origin, place, turn, moves }) {
   sim.loadedScenario = globalThis.moveScenario(globalThis.adjustScenario(actions, origin, moves), origin, place, turn);
+  end = Math.max(...actions.map((a) => a.t));
   sim.play();
   opening = false;         // what happens while setting the scene is at 0:00
+  watch();
   report();
+  clock.setInterval(watch, WATCH_MS);
   setInterval(report, REPORT_MS);
 }
 process.on('disconnect', () => process.exit());     // CloudTAK stopped

@@ -39,5 +39,5 @@ mkdir -p "$web" "$lib"
 cp -r "$here/plugin/." "$web/"
 echo "export { default } from '../simtak/index.ts';" > "$entry"
 cp "$here/server/plugin-simtak.ts" "$route"
-cp "$here/server/exercises.ts" "$here/server/bundle.ts" "$here/server/airports.ts" "$here/server/tiles.ts" "$here/server/staging.ts" "$here/server/timeline.ts" "$lib/"
+for f in "$here"/server/*.ts; do [ "$(basename "$f")" = plugin-simtak.ts ] || cp "$f" "$lib/"; done
 echo "SimTAK $(cat "$here/VERSION") installed in CloudTAK $have. Rebuild CloudTAK to finish."

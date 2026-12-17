@@ -3,14 +3,20 @@
 //   node scripts/build.mjs           write it
 //   node scripts/build.mjs --check   fail if it is out of date
 import fs from 'node:fs';
-import { timelineOf } from '../server/timeline.ts';
+import { previewOf, timelineOf } from '../server/timeline.ts';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
 
 const roads = read('engine/roads.js').replace(/^export (?=(async )?function|class|const)/gm, '');
 if (/^\s*(import|export)\s/m.test(roads)) throw new Error('engine/roads.js: an import or export is left over');
-const worker = [read('engine/engine.js'), read('engine/placement.js'), read('engine/adjust.js'), read('engine/spacing.js'), roads, read('engine/worker.js')].join('\n');
+// Only the engine gets the exercise's time. Node's own web requests use the normal timers.
+const timed = `const clock = globalThis.createClock({ now: Date.now, setTimeout, clearTimeout });
+(function (Date, setTimeout, setInterval, clearTimeout, clearInterval) {
+${read('engine/engine.js')}
+})({ now: clock.now }, clock.setTimeout, clock.setInterval, clock.clearTimeout, clock.clearInterval);`;
+if (/new Date|Date\((?!\.)/.test(read('engine/engine.js'))) throw new Error('engine/engine.js: uses more of Date than Date.now');
+const worker = [read('engine/clock.js'), timed, read('engine/placement.js'), read('engine/adjust.js'), read('engine/spacing.js'), roads, read('engine/worker.js')].join('\n');
 
 // The engine's own list says what flies and how fast it climbs
 (0, eval)(read('engine/engine.js'));
@@ -21,24 +27,12 @@ const TYPES = Object.fromEntries(Object.entries(TYPE_META).map(([id, m]) => {
   const air = m.dim === 'air';
   // Those the engine has no speed for: a light plane, a person on foot, a vehicle in town
   const knots = KTS[id] ?? (air ? 120 : ['infantry', 'person'].includes(id) ? 3 : 35);
-  return [id, { label: m.label, air, speed: Math.round(knots * 0.514444 * 10) / 10 }];
+  return [id, { label: m.label, air, ...(m.modes.includes('drive') || air ? {} : { fixed: true }), speed: Math.round(knots * 0.514444 * 10) / 10, alt: air ? m.defaultAlt : 0 }];
 }));
 
-const M = 111320, rad = Math.PI / 180;
-const wrap = (lon) => ((lon + 180) % 360 + 360) % 360 - 180;
 const scenarios = fs.readdirSync(new URL('engine/scenarios/', root)).filter((f) => f.endsWith('.json')).sort().map((f) => {
   const s = JSON.parse(read(`engine/scenarios/${f}`));
-  // Where things start, in metres east and north of the middle, for the map preview.
-  const preview = s.actions.map((a, item) => ({ ...a, item })).filter((a) => ['spawn', 'fire', 'flood', 'zone', 'fault'].includes(a.action) && !(a.lat === 0 && a.lon === 0)).map((a) => ({
-    item: a.item,
-    // The same for markers that are one thing at different times, like a downed line that starts arcing
-    thing: `${a.action} ${a.id ?? a.uid ?? a.item}`,
-    kind: a.action === 'spawn' ? 'unit' : a.action === 'fault' ? 'incident' : a.action,
-    label: String(a.callsign || a.label || ''),
-    east: Math.round(wrap(a.lon - s.origin[1]) * M * Math.cos(s.origin[0] * rad)),
-    north: Math.round((a.lat - s.origin[0]) * M),
-    radius: Math.round(a.endRadius || a.startRadius || 0),
-  }));
+  const preview = previewOf(s.actions, s.origin);
   const duration = Math.max(...s.actions.map((a) => a.t));
   return {
     id: f.slice(0, -5), title: s.title, group: s.group, about: s.about,
@@ -49,11 +43,10 @@ const scenarios = fs.readdirSync(new URL('engine/scenarios/', root)).filter((f) 
 });
 
 const out = `// Made by scripts/build.mjs in the SimTAK plugin: change engine/ there, not this file.
-import type { Timeline, Types } from './timeline.js';
+import type { PreviewItem, Timeline, Types } from './timeline.js';
 
 export const VERSION = ${JSON.stringify(read('VERSION').trim())};
 
-export type PreviewItem = { item: number; thing: string; kind: string; label: string; east: number; north: number; radius: number };
 export type Scenario = {
     id: string; title: string; group: string; about: string;
     /** Milliseconds */
@@ -77,6 +70,9 @@ export const CLIMB = ${CLIMB};
 
 /** The program each exercise's process runs */
 export const WORKER_SOURCE = ${JSON.stringify(worker)};
+
+/** The part of it that moves scenarios */
+export const PLACING_SOURCE = ${JSON.stringify([read('engine/placement.js'), read('engine/adjust.js')].join('\n'))};
 `;
 const target = new URL('server/bundle.ts', root);
 if (process.argv.includes('--check')) {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+- **Make your own scenario**: add aircraft, vehicles, fires, floods, restricted areas and incidents on the map, give units orders, and write the messages. Start from nothing, or make any ready-made scenario your own.
+- Your scenarios are kept in your browser. Download one as a file to keep it safe or to give it to someone.
+- **911 alerts**: press 911 on any unit while it plays, or plan when it goes off. Also Ring the bell and In contact.
+- **Speed**: play at 1×, 2×, 5× or 10×. Units fly the same paths at any speed.
+- Staging spots for ambulances, brush trucks, police cars and search teams.
+- Fixed: an Engineer and a Fire Engine in the same scenario took each other's place.
+
 ## 0.7.0
 
 - Everything on the map moves by itself. A flood or fire no longer takes along what is in it.
