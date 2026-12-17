@@ -205,3 +205,48 @@ test('orders while it plays: heading, height, lost link and back', async () => {
     assert.ok(faster.note);
     x.stop('orders');
 });
+
+test('jump ahead and back: things are where they would be', async () => {
+    const roads = createServer((req, res) => {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ code: 'Ok', routes: [{ distance: 1500, duration: 100, geometry: { coordinates: [[-100.02, 40.01], [-100.015, 40.01], [-100.015, 40.015]] } }] }));
+    });
+    await new Promise<void>((r) => { roads.listen(0, '127.0.0.1', r); });
+    process.env.SIM_ROUTE_DRIVING_URL = `http://127.0.0.1:${String((roads.address() as AddressInfo).port)}/route`;
+    try {
+        const o = mine(), engine = o.units[1];
+        o.units = [{ ...engine, orders: [{ t: 25_000, do: 'drive', lat: 40.015, lon: -100.015 }] },
+            { callsign: 'UAS 1', type: 'uas_rotary', side: 'friend', lat: 40.01, lon: -100.01, alt: 200, t: 0, orders: [{ t: 1000, do: 'heading', heading: 0, speed: 10 }], alerts: [] }];
+        o.messages = [{ t: 120_000, from: 'DISPATCH', text: 'Two minutes in.', urgent: false }];
+        x.start('jump', { own: o, lat: 40.01, lon: -100.01, turn: 0 });
+        await until(() => x.get('jump')!.status === 'playing' && x.get('jump')!.units.length === 2);
+        const first = { ...x.get('jump')!.units.find((u) => u.callsign === 'UAS 1')! };
+        const started = Date.now();
+        let e = await x.jump('jump', 170_000);
+        assert.ok(Date.now() - started < 15_000, 'quick');
+        assert.ok(e.elapsed >= 170_000 && e.elapsed < 180_000, String(e.elapsed));
+        assert.equal(e.jumping, null);
+        const at = (name: string) => x.get('jump')!.units.find((u) => u.callsign === name)!;
+        await until(() => metres(at(engine.callsign), { lat: 40.015, lon: -100.015 }) < 30);
+        // 10 m/s for about 169 s, north
+        const flown = metres(at('UAS 1'), first);
+        assert.ok(flown > 1400 && flown < 1900 && at('UAS 1').lat > first.lat, String(flown));
+        assert.equal(at('UAS 1').heading, 0, 'a planned heading shows');
+        assert.ok(x.get('jump')!.comms.some((c) => c.text === 'Two minutes in.' && Math.abs(c.t - 120_000) < 3000));
+        // Paused stays paused; back in time starts over
+        x.command('jump', 'pause');
+        e = await x.jump('jump', 10_000);
+        assert.ok(e.elapsed >= 10_000 && e.elapsed < 13_000, String(e.elapsed));
+        await until(() => x.get('jump')!.status === 'paused');
+        assert.ok(metres(at('UAS 1'), first) < 200, 'back near the start');
+        assert.ok(!x.get('jump')!.comms.some((c) => c.text === 'Two minutes in.'));
+        // A stop ends a jump that is on its way
+        const going = x.jump('jump', 500_000);
+        x.stop('jump');
+        await assert.rejects(going, /stopped/);
+    } finally {
+        delete process.env.SIM_ROUTE_DRIVING_URL;
+        x.stop('jump');
+        roads.close();
+    }
+});

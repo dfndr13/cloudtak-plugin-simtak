@@ -8,11 +8,14 @@ const WATCH_MS = 1000;          // in exercise time
 const MAX_ALERTS = 200;
 
 let status = 'playing', elapsed = 0, messages = 0, comms = [], opening = true, end = 0, alerts = [], answer = null;
+/** Where a jump is going while it runs; road routes still on their way */
+let jumping = null, routing = 0;
+const JUMP_STEP_MS = 2500;
 
 const spacing = globalThis.createSpacing();
 const sim = globalThis.createSimEngine({
   send: () => { messages++; },
-  findRoute: (from, to, profile) => roadRoute(from, to, profile),
+  findRoute: (from, to, profile) => { routing++; return roadRoute(from, to, profile).finally(() => { routing--; }); },
   view: {
     pushComms: (m) => {
       comms.push({ from: String(m.from || ''), text: String(m.text || ''), kind: String(m.kind || 'message'), t: opening ? 0 : time() });
@@ -85,13 +88,15 @@ function report() {
     { id, label: String(l.label || ''), color: isColor(l.color) ? l.color : '#ffd23f', from: l.from, to: l.to }));
   if (units.length > MAX_ITEMS || hazards.length + lines.length > MAX_ITEMS) throw new Error(`too many items (limit ${MAX_ITEMS})`);
   elapsed = time();
-  process.send({ status, elapsed, alerts, conflicts: spacing.list(), messages, units, hazards, lines, comms, ...(answer ? { answer } : {}) });
+  process.send({ status, elapsed, jumping, alerts, conflicts: spacing.list(), messages, units, hazards, lines, comms, ...(answer ? { answer } : {}) });
   answer = null;
 }
 
 process.on('message', (cmd) => {
   if (cmd.limits) spacing.setLimits(cmd.limits);
   if (cmd.actions) { begin(cmd); return; }
+  if (cmd.jump) { jump(cmd.jump); return; }
+  if (jumping !== null) return;       // the server lets nothing else through while it jumps
   clock.run();             // what was due before this
   if (cmd.limits) watch();
   if (cmd.speed) clock.setSpeed(cmd.speed);
@@ -105,6 +110,27 @@ process.on('message', (cmd) => {
   else if (cmd === 'resume' && status === 'paused') { status = 'playing'; sim.resume(); }
   report();
 });
+
+const realWait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+/** Jump ahead to a time: the clock runs on in steps, waiting for road routes, so everything is where it would be */
+async function jump({ id, to, pause }) {
+  jumping = to;
+  if (status === 'paused') { status = 'playing'; sim.resume(); }
+  let waited = 0;
+  try {
+    while (time() < to && status === 'playing') {
+      clock.advance(Math.min(JUMP_STEP_MS, to - time()));
+      await realWait(0);                    // let finished routes start their units
+      while (routing > 0 && waited < 60_000) { await realWait(50); waited += 50; }
+    }
+    watch();
+    answer = { id, note: '', error: '' };
+  } catch (err) {
+    answer = { id, note: '', error: String(err && err.message || err) };
+  } finally { jumping = null; }
+  if (pause && status === 'playing') { sim.pause(); status = 'paused'; }
+  report();
+}
 
 /** An order typed or picked by the trainer while it plays. The answer goes with the next report */
 function order(o) {

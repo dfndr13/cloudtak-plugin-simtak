@@ -39,8 +39,24 @@ globalThis.createClock = function createClock(real) {
     return id;
   };
   const remove = (id) => { if (timers.delete(id)) plan(); };
+  /** Move the clock on by this much at once: everything due in between happens, in order */
+  function advance(ms) {
+    if (inside !== null || !(ms > 0)) return;
+    real.clearTimeout(wake);
+    const target = now() + ms;
+    try {
+      for (let t = first(); t && t.due <= target; t = first()) {
+        inside = t.due;
+        if (t.every === null) timers.delete(t.id);
+        else t.due += t.every;
+        t.fn(...t.args);
+      }
+    } finally { inside = null; }
+    at += target - now();
+    plan();
+  }
   return {
-    now, run,
+    now, run, advance,
     setTimeout: (fn, ms, ...args) => add(fn, ms, false, args),
     setInterval: (fn, ms, ...args) => add(fn, ms, true, args),
     clearTimeout: remove, clearInterval: remove,

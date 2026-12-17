@@ -15,6 +15,7 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 - **36 ready-made scenarios**: flood rescue, coastal storm and windstorm, with radio messages. They work anywhere in the world.
 - **Your own scenarios**: make one from nothing, or change a ready-made one as much as you like.
 - **911 alerts**: any unit can press its emergency button, when you say so or at a planned time.
+- **Jump to a moment**: go straight to any time, ahead or back, from the timeline.
 - **Lost link**: a drone flies home, holds and then flies home, or goes silent; other units lose contact. Live or planned.
 - **Typed orders** while it plays: headings, turns, heights and speeds, like "turn left 270, climb 1500".
 - **Speed**: play at 1×, 2×, 5× or 10×.
@@ -77,6 +78,15 @@ To plan one, press **Edit** on a unit in the Adjust step, then **Add a 911 alert
 Like everything else in this version, only you see alerts. They are not sent to TAK.
 
 ![A 911 alert while it plays](docs/alert.png)
+
+### Jump to a moment
+
+While it plays, open the timeline (**Timeline** tab on a phone, the bar at the bottom on a computer).
+
+- In **List**, press the time of anything (a message, a unit, an alert) to jump there.
+- In **Lanes**, click the time ruler at the top to jump to that time.
+
+Going ahead plays the part in between at once: units, fires and messages end up where they would have been. Vehicles that set off by road in between wait for their route, so a jump past many of them can take a few seconds. Going back starts the exercise over and jumps from the start, so orders you gave by hand are gone. Paused stays paused.
 
 ### Lost link and typed orders
 

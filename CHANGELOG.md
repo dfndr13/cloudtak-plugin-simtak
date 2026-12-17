@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- **Jump to a moment** while it plays: press a time in the timeline's **List**, or click the time ruler above the lanes. Ahead, the part in between plays at once, so everything is where it would be. Back, it starts over and jumps from the start; orders given by hand are gone.
+- Paused stays paused after a jump, and the speed stays the same.
+- New route `POST /simtak/jump`.
+- Fixed: a unit flying heading 000 (north) showed no heading, and a height target of 0 ft (landing) was not shown.
+
 ## 0.9.0
 
 - **Lost link** while it plays: press **Order** on a drone and choose whether it flies home, holds a minute and then flies home, or goes silent. Other units can lose contact. **Restore link** brings it back to work. The map, the Units list and the timeline show it.
