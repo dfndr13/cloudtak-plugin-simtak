@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- The Custom list shows each unit's height (with every climb and descent), speed and planned alerts, highest aircraft first, like the Units list while it plays.
+
 ## 0.8.1
 
 - The tab with your own scenarios is now called **Custom** (was Mine).

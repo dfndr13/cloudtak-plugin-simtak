@@ -81,6 +81,7 @@ Like everything else in this version, only you see alerts. They are not sent to 
 **Custom** → **New scenario**. Give it a name and say how long it lasts.
 
 - **Add** a unit, fire, flood, restricted area or incident, then click the map where it goes. Drag it to move it.
+- The list shows each unit's height, with every climb and descent, its speed and its planned alerts, highest aircraft first.
 - Press something in the list, or on the map, to change it: its name, when it appears, and for fires and floods how big they get and how fast.
 - **Orders** tell a unit what to do and when. Aircraft can fly to a place, circle, search an area, and climb or descend. Vehicles drive by road, or straight there. Any unit can stop, change side or leave the map. For a flight the panel says about when it gets there.
 - **Messages** have a time, who says it, and what is said.
