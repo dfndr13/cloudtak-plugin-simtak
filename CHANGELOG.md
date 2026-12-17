@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- **Lost link** while it plays: press **Order** on a drone and choose whether it flies home, holds a minute and then flies home, or goes silent. Other units can lose contact. **Restore link** brings it back to work. The map, the Units list and the timeline show it.
+- **Orders by typing**, for aircraft while it plays: "heading 270", "turn left 30 degrees", "turn right 090", "climb 1500", "speed 120 mph", or several at once like "turn left 270, climb 1500".
+- Plan a lost link ahead, with a start and an end, next to the 911 alerts. Works for ready-made and custom scenarios.
+- New order in custom scenarios: **Fly a heading**, until the next order.
+
 ## 0.8.2
 
 - The Custom list shows each unit's height (with every climb and descent), speed and planned alerts, highest aircraft first, like the Units list while it plays.

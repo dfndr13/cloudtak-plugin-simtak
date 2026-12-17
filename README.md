@@ -15,6 +15,8 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 - **36 ready-made scenarios**: flood rescue, coastal storm and windstorm, with radio messages. They work anywhere in the world.
 - **Your own scenarios**: make one from nothing, or change a ready-made one as much as you like.
 - **911 alerts**: any unit can press its emergency button, when you say so or at a planned time.
+- **Lost link**: a drone flies home, holds and then flies home, or goes silent; other units lose contact. Live or planned.
+- **Typed orders** while it plays: headings, turns, heights and speeds, like "turn left 270, climb 1500".
 - **Speed**: play at 1×, 2×, 5× or 10×.
 - **Place and turn**: click the map where it should happen and turn it to fit the ground.
 - **Move anything**: drag a flood to the river, or press **Just go with it** and play.
@@ -76,6 +78,26 @@ Like everything else in this version, only you see alerts. They are not sent to 
 
 ![A 911 alert while it plays](docs/alert.png)
 
+### Lost link and typed orders
+
+While it plays, press **Order** on a unit in the **Units** list.
+
+- **Lost link** (drones): **flies home**, **holds 1 min, then home**, or **goes silent**. A drone with lost link cannot be steered until you press **Restore link**; then it goes back to what it was doing. **Goes silent** means it keeps going but sends nothing, so it fades from trainees' maps. Other units can only lose contact, which works the same way.
+- **Type an order** for an aircraft and press **Send**. It understands:
+
+| Typed | Does |
+|---|---|
+| `heading 270` or `270` | flies heading 270, turning the shortest way |
+| `turn left 270`, `turn right to 090` | turns that way onto the heading |
+| `turn left 30 degrees`, `right by 45` | turns by that much |
+| `climb 1500`, `descend to 400` | changes height, in feet |
+| `speed 120 mph`, `90 knots` | changes speed while it flies a heading |
+| `lost link`, `lost link, hold`, `go silent`, `restore` | the same as the buttons |
+
+Put several in one line: `turn left 270, climb 1500, speed 120 mph` or `heading 360 at 90 knots`. It flies the heading until it gets another order.
+
+To plan a lost link, press **Edit** on a unit in the Adjust step (or open it in a custom scenario), then **Add an alert or lost link**, and pick when it starts and ends.
+
 ### Make your own scenario
 
 **Custom** → **New scenario**. Give it a name and say how long it lasts.
@@ -83,7 +105,7 @@ Like everything else in this version, only you see alerts. They are not sent to 
 - **Add** a unit, fire, flood, restricted area or incident, then click the map where it goes. Drag it to move it.
 - The list shows each unit's height, with every climb and descent, its speed and its planned alerts, highest aircraft first.
 - Press something in the list, or on the map, to change it: its name, when it appears, and for fires and floods how big they get and how fast.
-- **Orders** tell a unit what to do and when. Aircraft can fly to a place, circle, search an area, and climb or descend. Vehicles drive by road, or straight there. Any unit can stop, change side or leave the map. For a flight the panel says about when it gets there.
+- **Orders** tell a unit what to do and when. Aircraft can fly to a place, circle, search an area, fly a heading, and climb or descend. Vehicles drive by road, or straight there. Any unit can stop, change side or leave the map. For a flight the panel says about when it gets there.
 - **Messages** have a time, who says it, and what is said.
 - **Save and play** takes you to the Adjust step with everything where you put it. **Save** only keeps it.
 

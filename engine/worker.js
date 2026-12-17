@@ -7,7 +7,7 @@ const REPORT_MS = 500;
 const WATCH_MS = 1000;          // in exercise time
 const MAX_ALERTS = 200;
 
-let status = 'playing', elapsed = 0, messages = 0, comms = [], opening = true, end = 0, alerts = [];
+let status = 'playing', elapsed = 0, messages = 0, comms = [], opening = true, end = 0, alerts = [], answer = null;
 
 const spacing = globalThis.createSpacing();
 const sim = globalThis.createSimEngine({
@@ -32,13 +32,19 @@ const time = () => (status === 'finished' ? elapsed : Math.max(0, Math.round(sim
 /** When each alert went on and off, for the timeline */
 function watchAlerts() {
   const t = time();
+  // A lost link is kept like an alert, as link-home, link-hold or link-silent
+  const linkOf = (u) => (u && u.link ? `link-${u.link.behavior}` : '');
+  const isLink = (kind) => kind.startsWith('link-');
   for (const a of alerts) {
     if (!a.now) continue;
     a.to = t;
-    if (sim.units[a.unit]?.alert !== a.kind) a.now = false;
+    const u = sim.units[a.unit];
+    if ((isLink(a.kind) ? linkOf(u) : u?.alert) !== a.kind) a.now = false;
   }
   for (const u of Object.values(sim.units)) {
-    if (u.alert && !alerts.some((a) => a.now && a.unit === u.uid)) alerts.push({ unit: u.uid, name: String(u.callsign || u.uid), kind: u.alert, from: t, to: t, now: true });
+    for (const kind of [u.alert, linkOf(u)]) {
+      if (kind && !alerts.some((a) => a.now && a.unit === u.uid && isLink(a.kind) === isLink(kind))) alerts.push({ unit: u.uid, name: String(u.callsign || u.uid), kind, from: t, to: t, now: true });
+    }
   }
   if (alerts.length > MAX_ALERTS) alerts = alerts.slice(-MAX_ALERTS);
 }
@@ -59,6 +65,9 @@ function report() {
       sidc: meta.sidc ? meta.sidc.slice(0, 3) + aff.sid + meta.sidc.slice(4) : '',
       lat: u.lat, lon: u.lon, air: meta.dim === 'air', alt: Math.round(u.alt || 0), altTarget: u.altTarget == null ? null : Math.round(u.altTarget), moving: Boolean(u.track),
       alert: u.alert || '',
+      // Lost link: what it does about it now (home, hold, silent), and what it was told to do
+      link: u.link ? { behavior: u.link.behavior, phase: u.link.phase, drone: sim.isUas(u) } : null,
+      heading: u.mode === 'heading' && Number.isFinite(u.headingTo) ? Math.round(u.headingTo) : null,
       course: u.track ? Math.round(u.track.course) : 0, speed: u.track ? Math.round(u.track.speed * 10) / 10 : 0,
     };
   });
@@ -76,7 +85,8 @@ function report() {
     { id, label: String(l.label || ''), color: isColor(l.color) ? l.color : '#ffd23f', from: l.from, to: l.to }));
   if (units.length > MAX_ITEMS || hazards.length + lines.length > MAX_ITEMS) throw new Error(`too many items (limit ${MAX_ITEMS})`);
   elapsed = time();
-  process.send({ status, elapsed, alerts, conflicts: spacing.list(), messages, units, hazards, lines, comms });
+  process.send({ status, elapsed, alerts, conflicts: spacing.list(), messages, units, hazards, lines, comms, ...(answer ? { answer } : {}) });
+  answer = null;
 }
 
 process.on('message', (cmd) => {
@@ -90,10 +100,41 @@ process.on('message', (cmd) => {
     // A unit that is gone or not there yet has nobody to press the button
     if (u && u.live && (cmd.alert.kind ? !sim.isSilent(u) : u.alert)) sim.setAlert(u, cmd.alert.kind ? { state: 'on', kind: cmd.alert.kind } : { state: 'cancel' });
   }
+  if (cmd.order) order(cmd.order);
   if (cmd === 'pause' && status === 'playing') { sim.pause(); status = 'paused'; }
   else if (cmd === 'resume' && status === 'paused') { status = 'playing'; sim.resume(); }
   report();
 });
+
+/** An order typed or picked by the trainer while it plays. The answer goes with the next report */
+function order(o) {
+  const u = sim.units[o.unit];
+  // In the words the panel uses: mph, and no "(ramping)"
+  const words = (s) => String(s || '').replace(/(\d+(?:\.\d+)?) ?kts\b/g, (m, k) => `${Math.round(Number(k) * 1.15078)} mph`).replace(/ \(ramping\)/g, '');
+  const done = (note, error = '') => { answer = { id: o.id, note: words(note), error: words(error) }; };
+  if (!u || !u.live) return done('', 'That unit is not on the map now.');
+  const tell = (c) => sim.applyLiveCommand({ uid: u.uid, ...c });
+  try {
+    if (o.kind === 'link') return done(tell({ action: 'link', state: 'lost', behavior: o.behavior }));
+    if (o.kind === 'restore') return done(tell({ action: 'link', state: 'restored' }));
+    const notes = [];
+    if (Number.isFinite(o.alt)) notes.push(tell({ action: 'altitude', alt: o.alt }));
+    const turning = Number.isFinite(o.heading) || Number.isFinite(o.by);
+    if (turning || Number.isFinite(o.speed)) {
+      const p = {};
+      if (Number.isFinite(o.heading)) p.headingTo = o.heading;
+      else if (Number.isFinite(o.by)) p.headingBy = o.by;
+      else if (u.mode === 'heading' && Number.isFinite(u.headingTo)) p.headingTo = u.headingTo;
+      else throw new Error(`${u.callsign} is not flying a heading. Give it one with the speed, like heading 270 at 120 mph.`);
+      if (o.turn === 'left' || o.turn === 'right') p.headingTurn = o.turn;
+      if (Number.isFinite(o.speed)) p.headingSpeed = o.speed;
+      notes.push(tell({ action: 'mode', mode: 'heading', params: p }));
+    }
+    done(notes.join(' · '));
+  } catch (err) {
+    done('', err instanceof Error ? err.message : String(err));
+  }
+}
 
 function begin({ actions, origin, place, turn, moves }) {
   sim.loadedScenario = globalThis.moveScenario(globalThis.adjustScenario(actions, origin, moves), origin, place, turn);

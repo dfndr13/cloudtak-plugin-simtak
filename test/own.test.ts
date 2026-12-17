@@ -145,3 +145,63 @@ test('staging spots are found for an own scenario', async () => {
     const { items } = await new Staging(tiles as never).find('me', { own: o, lat: s.origin[0], lon: s.origin[1], turn: 0, moves: [] });
     assert.ok(items.some((i) => i.spots[0]?.name === 'Station 1'));
 });
+
+test('lost link and a heading can be planned, and copy back the same', () => {
+    const o: Own = {
+        title: 'Lost link', duration: 300_000, lines: [], areas: [], messages: [],
+        units: [
+            { callsign: 'UAS 1', type: 'uas_rotary', side: 'friend', lat: 40, lon: -100, alt: 200, t: 0, orders: [{ t: 10_000, do: 'heading', heading: 270, turn: 'left', speed: 15 }],
+                alerts: [{ kind: 'link-hold', from: 60_000, to: 120_000 }, { kind: '911', from: 150_000, to: null }] },
+            { callsign: 'AIR 1', type: 'helicopter', side: 'friend', lat: 40, lon: -100.01, alt: 500, t: 0, orders: [], alerts: [{ kind: 'link-silent', from: 30_000, to: null }] },
+        ],
+    };
+    const s = ownScenario(o);
+    const links = s.actions.filter((a) => a.action === 'link').sort((a, b) => a.t - b.t);
+    assert.deepEqual(links.map((a) => [a.t, a.state, a.behavior]), [[30_000, 'lost', 'silent'], [60_000, 'lost', 'hold'], [120_000, 'restored', undefined]]);
+    const heading = s.actions.find((a) => a.mode === 'heading')!;
+    assert.deepEqual(heading.params, { headingTo: 270, headingTurn: 'left', headingSpeed: 15 });
+    // Shown in the timeline, a lost link marked with a 1
+    const lane = detail(s).timeline.lanes.find((l) => l.label === 'UAS 1')!;
+    assert.deepEqual(lane.alerts, [[60_000, 120_000, 1], [150_000, 300_000]]);
+    const back = asOwn(s, { lat: 40, lon: -100, turn: 0, moves: [], edits: [] });
+    assert.deepEqual(back.units[0].alerts, o.units[0].alerts);
+    assert.deepEqual(back.units[0].orders.find((x) => x.do === 'heading'), { t: 10_000, do: 'heading', heading: 270, turn: 'left', speed: 15 });
+    // Only a drone flies home by itself
+    o.units[1].alerts = [{ kind: 'link-home', from: 30_000, to: null }];
+    assert.throws(() => ownScenario(o), /AIR 1 is not a drone/);
+});
+
+test('orders while it plays: heading, height, lost link and back', async () => {
+    const o: Own = {
+        title: 'Orders', duration: 600_000, lines: [], areas: [], messages: [],
+        units: [
+            { callsign: 'UAS 1', type: 'uas_rotary', side: 'friend', lat: 40, lon: -100, alt: 200, t: 0, orders: [{ t: 1000, do: 'go', lat: 40.05, lon: -100, speed: 15 }], alerts: [] },
+            { callsign: 'ENGINE 1', type: 'fire_engine', side: 'friend', lat: 40.01, lon: -100.02, alt: 0, t: 0, orders: [], alerts: [] },
+        ],
+    };
+    x.start('orders', { own: o, lat: 40, lon: -100, turn: 0 });
+    const get = () => x.get('orders')!;
+    await until(() => get().units.find((u) => u.callsign === 'UAS 1')?.moving);
+    const uas = get().units.find((u) => u.callsign === 'UAS 1')!.uid, engine = get().units.find((u) => u.callsign === 'ENGINE 1')!.uid;
+    const flew = await x.order('orders', uas, { kind: 'fly', heading: 90, turn: 'right', alt: 400, speed: 20 });
+    assert.match(flew.note, /090|90/);
+    await until(() => get().units.find((u) => u.uid === uas)!.heading === 90);
+    await until(() => Math.abs(get().units.find((u) => u.uid === uas)!.course - 90) < 3, 20000);
+    assert.equal(get().units.find((u) => u.uid === uas)!.altTarget, 400);
+    // A ground unit gets no heading; a fire engine cannot fly home
+    await assert.rejects(x.order('orders', engine, { kind: 'fly', heading: 10 }), /on the ground/);
+    await assert.rejects(x.order('orders', engine, { kind: 'link', behavior: 'home' }), /not a drone/);
+    await x.order('orders', engine, { kind: 'link', behavior: 'silent' });
+    // Lost link: nobody can steer it until it is back
+    await x.order('orders', uas, { kind: 'link', behavior: 'home' });
+    await until(() => get().units.find((u) => u.uid === uas)!.link?.phase === 'home');
+    await assert.rejects(x.order('orders', uas, { kind: 'fly', heading: 180 }), /lost link/);
+    await until(() => get().alerts.some((a) => a.kind === 'link-home' && a.now) && get().alerts.some((a) => a.kind === 'link-silent'));
+    await x.order('orders', uas, { kind: 'restore' });
+    await until(() => get().units.find((u) => u.uid === uas)!.link === null);
+    // Only a speed, for a unit flying a heading
+    await x.order('orders', uas, { kind: 'fly', heading: 180 });
+    const faster = await x.order('orders', uas, { kind: 'fly', speed: 30 });
+    assert.ok(faster.note);
+    x.stop('orders');
+});
