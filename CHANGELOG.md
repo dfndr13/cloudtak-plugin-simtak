@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0
+
+- **Send an exercise to a training channel.** Before you press Play, choose **Only me** (as before, and still the default) or **A training channel**. Everyone in that channel then sees the units, fires, floods and incidents, in CloudTAK, ATAK and other TAK apps.
+- It goes to that one channel only, sent as you, over your own TAK connection. No extra user or certificate is needed.
+- Only channels you are in, have switched on, and whose name contains Simulation, SimTAK, Training or Exercise can be chosen, and you type the name to confirm.
+- Every name starts with EX and every item says EXERCISE, not real. **Stop** deletes everything that was sent.
+- Messages, lines and 911 alerts still stay on your own screen.
+- New route `GET /simtak/channels`; `POST /simtak/exercise` takes an optional `live`.
+
 ## 0.10.1
 
 - The installer works with CloudTAK v14.17.0 and any newer version. Before, it refused versions newer than the last one listed. A daily check still builds SimTAK with the latest CloudTAK.

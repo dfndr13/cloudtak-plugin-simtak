@@ -1,6 +1,6 @@
 // Runs one SimTAK exercise in its own process, so nothing that goes wrong in here
 // can stop CloudTAK. The first message says what to play; later ones are commands. It never talks to a TAK Server: whatever the engine
-// wants to send is only counted.
+// wants to send is only counted. CloudTAK sends what is reported here (server/live.ts), if that was asked for.
 const MAX_ITEMS = 200;          // units, and hazards + lines
 const MAX_COMMS = 100;
 const REPORT_MS = 500;
@@ -64,7 +64,7 @@ function report() {
     const meta = sim.TYPE_META[u.type] || {}, aff = sim.affOf(u);
     return {
       uid: u.uid, callsign: String(u.callsign || u.uid), type: u.type, label: meta.label || u.type,
-      affiliation: aff.label, color: (meta.glyph && meta.glyph.c) || aff.color, glyph: (meta.glyph && meta.glyph.t) || '',
+      cot: sim.cotForUnit(u), affiliation: aff.label, color: (meta.glyph && meta.glyph.c) || aff.color, glyph: (meta.glyph && meta.glyph.t) || '',
       sidc: meta.sidc ? meta.sidc.slice(0, 3) + aff.sid + meta.sidc.slice(4) : '',
       lat: u.lat, lon: u.lon, air: meta.dim === 'air', alt: Math.round(u.alt || 0), altTarget: u.altTarget == null ? null : Math.round(u.altTarget), moving: Boolean(u.track),
       alert: u.alert || '',

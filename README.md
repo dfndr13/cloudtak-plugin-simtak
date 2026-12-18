@@ -2,7 +2,7 @@
 
 Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios or make your own, put it anywhere in the world, turn it to fit the ground, and play it.
 
-**This version is a dry run.** Only the person who starts an exercise sees it, and nothing is sent to a TAK Server: the plugin has no code that can.
+**A dry run unless you say otherwise.** Only the person who starts an exercise sees it, and nothing is sent to TAK. To show it to trainees, [send it to a training channel](#send-it-to-a-training-channel).
 
 **Minimum CloudTAK: v14.17.0**. Built and verified against v14.17.0 and v14.17.4. No upper limit: newer versions are expected to work, and a daily check builds SimTAK with the latest one.
 
@@ -14,6 +14,7 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 
 ## Features
 
+- **For trainees**: send an exercise to one training channel, and everyone in it sees the units, fires and floods in their TAK app.
 - **36 ready-made scenarios**: flood rescue, coastal storm and windstorm, with radio messages. They work anywhere in the world.
 - **Your own scenarios**: make one from nothing, or change a ready-made one as much as you like.
 - **911 alerts**: any unit can press its emergency button, when you say so or at a planned time.
@@ -29,7 +30,7 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 - **Too-close warnings**: two aircraft near each other turn red. You set the limits.
 - **Timeline**: what happens when, per unit, as a chart or a list.
 - **Works on a phone**, with everything in one panel.
-- **Safe to run**: a dry run only you can see, in its own process, so it cannot stop CloudTAK.
+- **Safe to run**: a dry run unless you choose a training channel, in its own process, so it cannot stop CloudTAK.
 
 ## Use
 
@@ -71,13 +72,28 @@ On a phone or in a window under 1200 pixels wide, the timeline is a tab in the p
 
 The exercise runs on the server, so closing the panel or reloading the page does not end it. It stops when you press Stop, when nobody has CloudTAK open on it for 10 minutes, or after 4 hours. It does not come back by itself after a CloudTAK restart.
 
+### Send it to a training channel
+
+1. Make a channel (group) for training on your TAK Server and put the people who train in it, yourself too. Its name has to contain Simulation, SimTAK, Training or Exercise, so an exercise cannot go to a working channel by mistake.
+2. Switch the channel on in CloudTAK.
+3. In the last step, under **Who sees it**, press **A training channel**, pick it, type its name to confirm, and press **Play**.
+
+Everyone in the channel sees the units, fires, floods, restricted areas and incidents. Names start with **EX** and the remarks say **EXERCISE, not real**. The panel and the bar show a red **LIVE** badge.
+
+- It is sent as you, over your own TAK connection, and addressed to that channel only. If you leave the channel or switch it off, sending stops and the panel says so.
+- Messages, lines and 911 alerts are not sent: they stay on your screen.
+- A unit that loses contact stops sending, so it goes stale on trainees' maps after two minutes.
+- **Stop** deletes everything that was sent, and so does the end of an exercise nobody is watching. If CloudTAK itself stops, everything goes stale within two minutes.
+- Trainees can have other channels on as well. What they send themselves goes to all the channels they have on, as always.
+- TAK Server keeps what was sent in its history, like any other track.
+
 ### 911 alerts
 
 In the **Units** list, press **911** on a unit and choose: 911 alert, Ring the bell or In contact. The unit turns red on the map and in the list, the message pops up, and the timeline marks it. **Cancel** ends it.
 
 To plan one, press **Edit** on a unit in the Adjust step, then **Add a 911 alert**, and say when it starts and ends. Without an end it stays on until the scenario is over.
 
-Like everything else in this version, only you see alerts. They are not sent to TAK.
+Only you see alerts. They are not sent to TAK, also not to a training channel.
 
 ![A 911 alert while it plays](docs/alert.png)
 
@@ -171,7 +187,7 @@ The last step rebuilds CloudTAK. Then use **Settings → Refresh App** in CloudT
 
 ### Configuration required
 
-No additional configuration required. The browser only talks to CloudTAK, so there is nothing to add to the Content-Security-Policy or the Plugin Proxy. The CloudTAK server needs outbound HTTPS for road routes and staging spots (see below).
+No additional configuration required. To show exercises to trainees, make a training channel on your TAK Server (see [Send it to a training channel](#send-it-to-a-training-channel)). The browser only talks to CloudTAK, so there is nothing to add to the Content-Security-Policy or the Plugin Proxy. The CloudTAK server needs outbound HTTPS for road routes, staging spots and ground heights (see below).
 
 ### Catalog entry
 
@@ -179,7 +195,7 @@ No additional configuration required. The browser only talks to CloudTAK, so the
 {
   "id": "simtak",
   "name": "SimTAK",
-  "description": "Training scenarios on the CloudTAK map: 36 ready-made exercises or your own, placed anywhere in the world. A dry run only you can see.",
+  "description": "Training scenarios on the CloudTAK map: 36 ready-made exercises or your own, placed anywhere in the world. Only you see them, or everyone in a training channel.",
   "repo": "https://github.com/dfndr13/cloudtak-plugin-simtak.git",
   "ref": "main",
   "added": "2026-12-18",
@@ -200,6 +216,8 @@ TAK Portal reads the version and the minimum CloudTAK version from `package.json
 
 Units that drive on roads ask a public OpenStreetMap routing service for the way, so it sees the start and end of each drive. Set `SIM_ROUTE_DRIVING_URL` and `SIM_ROUTE_WALKING_URL` on the `api` service to use your own.
 
+An exercise sent to a training channel needs the height of the ground under it. Those heights come from Open-Meteo, for cells of about 1 km, so it sees roughly where the exercise is. Set `SIM_ELEVATION_URL` on the `api` service to use your own service with the same answers. Without an answer, heights are sent as unknown. A dry run asks nothing.
+
 ## What keeps CloudTAK safe
 
 - The installer only adds SimTAK's own files: `app/plugins/simtak.ts`, `app/plugins/simtak/`, `app/simtak/`, `api/stateless/routes/plugin-simtak.ts` and `api/stateless/lib/simtak/`. It changes none of CloudTAK's, so CloudTAK updates are not blocked.
@@ -207,6 +225,7 @@ Units that drive on roads ask a public OpenStreetMap routing service for the way
 - Each exercise runs in its own small process with 96 MB of memory for its data. If it crashes, hangs or runs out of memory, that exercise stops with a message and CloudTAK carries on. The tests do all of these on purpose.
 - One exercise per person, five per server.
 - Own scenarios are checked by the server each time and never kept there.
+- Nothing is sent to TAK unless the person chose a training channel and typed its name. The server checks both again.
 - No database tables, and the exercise's process gets none of CloudTAK's passwords or keys.
 
 Exercises are kept in memory by one API process. A CloudTAK set up with several API processes is not supported.

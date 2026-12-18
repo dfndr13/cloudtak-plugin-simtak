@@ -1519,7 +1519,7 @@ function close(){
 }
 
 return {
-  units, faults, fires, lines, AFFILIATIONS, DEFAULT_AFFILIATION, TYPE_META, affOf,
+  units, faults, fires, lines, AFFILIATIONS, DEFAULT_AFFILIATION, TYPE_META, affOf, cotForUnit,
   modesFor, HAZARD_META, TICK_MS, DEFAULT_ORBIT_RADIUS, DEFAULT_PATTERN_KTS, DEFAULT_INBOUND_KTS, KTS_TO_MS, MPH_TO_MS,
   haversineMeters, bearingDeg, spawnUnit, MOVING_MODES, isGround, setUnitAffiliation, setMode, ALERT_KINDS,
   CONTROL_NAME, setAlert, sendChat, HEADING_KTS, hdgText, currentCourse, headingSpeedFor, flyHeading,
