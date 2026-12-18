@@ -4,6 +4,8 @@ Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios or m
 
 **This version is a dry run.** Only the person who starts an exercise sees it, and nothing is sent to a TAK Server: the plugin has no code that can.
 
+**Minimum CloudTAK: v14.17.0**. Built and verified against v14.17.0 and v14.17.4. No upper limit: newer versions are expected to work, and a daily check builds SimTAK with the latest one.
+
 ![An exercise playing: units on the map, messages in the panel, and the timeline along the bottom](docs/playing.png)
 
 ## Credits
@@ -63,7 +65,7 @@ While it plays:
 
 On a phone or in a window under 1200 pixels wide, the timeline is a tab in the panel.
 
-**Speed** plays it at 1×, 2×, 5× or 10×. Units fly the same paths, only sooner. You cannot jump to another time.
+**Speed** plays it at 1×, 2×, 5× or 10×. Units fly the same paths, only sooner. To go straight to a time, see [Jump to a moment](#jump-to-a-moment).
 
 ![Picking a scenario](docs/pick.png)
 
@@ -151,14 +153,46 @@ When two aircraft are within 500 ft of each other sideways and within 100 ft in 
 
 ## Install
 
-Works with CloudTAK 14.17.0 to the newest version in `package.json` (`maxTested`). The installer refuses any other version and changes nothing.
+You need shell access to the CloudTAK server. Replace `/path/to/CloudTAK` with your CloudTAK folder.
 
-```
-./install.sh ~/CloudTAK
-cd ~/CloudTAK && docker compose build api && docker compose up -d api
+```bash
+git clone https://github.com/dfndr13/cloudtak-plugin-simtak.git
+bash cloudtak-plugin-simtak/install.sh /path/to/CloudTAK
+cd /path/to/CloudTAK && docker compose up -d --build api
 ```
 
-Remove it with `./install.sh ~/CloudTAK --remove` and build again.
+The last step rebuilds CloudTAK. Then use **Settings → Refresh App** in CloudTAK, and **SimTAK** is in the menu. On a CloudTAK older than the minimum the installer stops and changes nothing.
+
+- **Update SimTAK:** run `git pull` in the plugin folder, then the last two commands again.
+- **Update CloudTAK:** nothing special, SimTAK stays in place.
+- **Uninstall:** run `bash install.sh --remove /path/to/CloudTAK` from the plugin folder, then rebuild.
+
+## TAK Portal Marketplace
+
+### Configuration required
+
+No additional configuration required. The browser only talks to CloudTAK, so there is nothing to add to the Content-Security-Policy or the Plugin Proxy. The CloudTAK server needs outbound HTTPS for road routes and staging spots (see below).
+
+### Catalog entry
+
+```json
+{
+  "id": "simtak",
+  "name": "SimTAK",
+  "description": "Training scenarios on the CloudTAK map: 36 ready-made exercises or your own, placed anywhere in the world. A dry run only you can see.",
+  "repo": "https://github.com/dfndr13/cloudtak-plugin-simtak.git",
+  "ref": "main",
+  "added": "2026-12-18",
+  "maintainer": "dfndr13",
+  "web": { "source": "plugin", "dest": "simtak" },
+  "routes": { "source": "server" },
+  "exclude": ["**/*.md"],
+  "detectAliases": ["cloudtak-plugin-simtak", "simtak.ts"],
+  "detect": ["app/plugins/simtak.ts"]
+}
+```
+
+TAK Portal reads the version and the minimum CloudTAK version from `package.json`, and installs with `install.sh`.
 
 ## What it asks from outside
 
@@ -168,7 +202,7 @@ Units that drive on roads ask a public OpenStreetMap routing service for the way
 
 ## What keeps CloudTAK safe
 
-- The installer only adds SimTAK's own files: `app/plugins/simtak.ts`, `app/simtak/`, `api/stateless/routes/plugin-simtak.ts` and `api/stateless/lib/simtak/`. It changes none of CloudTAK's, so CloudTAK updates are not blocked.
+- The installer only adds SimTAK's own files: `app/plugins/simtak.ts`, `app/plugins/simtak/`, `app/simtak/`, `api/stateless/routes/plugin-simtak.ts` and `api/stateless/lib/simtak/`. It changes none of CloudTAK's, so CloudTAK updates are not blocked.
 - The plugin uses CloudTAK's plugin interface and none of its internal components. A daily check builds it with the latest CloudTAK release.
 - Each exercise runs in its own small process with 96 MB of memory for its data. If it crashes, hangs or runs out of memory, that exercise stops with a message and CloudTAK carries on. The tests do all of these on purpose.
 - One exercise per person, five per server.

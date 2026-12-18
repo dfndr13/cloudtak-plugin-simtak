@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1
+
+- The installer works with CloudTAK v14.17.0 and any newer version. Before, it refused versions newer than the last one listed. A daily check still builds SimTAK with the latest CloudTAK.
+- Uninstalling from TAK Portal works: the installer takes `--remove` before or after the folder.
+- TAK Portal shows which version is installed.
+- README: full install, update and uninstall steps, and a TAK Portal section.
+
 ## 0.10.0
 
 - **Jump to a moment** while it plays: press a time in the timeline's **List**, or click the time ruler above the lanes. Ahead, the part in between plays at once, so everything is where it would be. Back, it starts over and jumps from the start; orders given by hand are gone.

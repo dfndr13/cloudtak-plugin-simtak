@@ -27,6 +27,8 @@ jobs:
       list: ${{ steps.pick.outputs.list }}
     steps:
       - uses: actions/checkout@v4
+      - name: Version numbers agree
+        run: bash scripts/versions.sh
       - id: pick
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,7 +65,7 @@ jobs:
       - name: Install, and no CloudTAK file changed
         run: |
           set -euo pipefail
-          simtak/install.sh cloudtak --untested
+          simtak/install.sh cloudtak
           test -z "$(git -C cloudtak status --short --untracked-files=no)"
       - name: CloudTAK image build (its own lint, type checks and builds)
         run: docker build -t cloudtak-simtak cloudtak
@@ -74,7 +76,7 @@ jobs:
       - name: Remove leaves CloudTAK clean
         run: |
           set -euo pipefail
-          simtak/install.sh cloudtak --remove
+          simtak/install.sh --remove cloudtak
           test -z "$(git -C cloudtak status --short --ignored)"
       - name: Open an issue (daily run only)
         if: failure() && github.event_name == 'schedule'
@@ -87,4 +89,4 @@ jobs:
           set -euo pipefail
           title="Build check failed on CloudTAK $CT"
           [ "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq length)" = 0 ] || exit 0
-          gh issue create --title "$title" --body "SimTAK did not install or build on a clean CloudTAK $CT. Do not raise maxTested until this is fixed. Run: $RUN_URL"
+          gh issue create --title "$title" --body "SimTAK did not install or build on a clean CloudTAK $CT. Run: $RUN_URL"
