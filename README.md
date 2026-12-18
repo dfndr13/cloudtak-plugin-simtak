@@ -80,6 +80,14 @@ The exercise runs on the server, so closing the panel or reloading the page does
 
 Everyone in the channel sees the units, fires, floods, restricted areas and incidents. Names start with **EX** and the remarks say **EXERCISE, not real**. The panel and the bar show a red **LIVE** badge.
 
+> **New in 0.11.0, please test with care.** Sending has been tested against a stand-in TAK Server, not a real one yet. For your first live run:
+>
+> - Pick a TAK Server, or a time, where a stray marker would not matter.
+> - Have someone who is **not** in the training channel watch the map, and make sure they see nothing.
+> - Press **Stop** and check that everything is gone for everyone.
+>
+> Please [open an issue](https://github.com/dfndr13/cloudtak-plugin-simtak/issues) with what you saw and your TAK Server version. **Only me** sends nothing to TAK.
+
 - It is sent as you, over your own TAK connection, and addressed to that channel only. If you leave the channel or switch it off, sending stops and the panel says so.
 - Messages, lines and 911 alerts are not sent: they stay on your screen.
 - A unit that loses contact stops sending, so it goes stale on trainees' maps after two minutes.
