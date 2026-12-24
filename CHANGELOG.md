@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1
+
+- Fixed: CloudTAK v14.21.1 and newer did not start with SimTAK installed. CloudTAK now needs every route to say who may use it, and stops if one does not. Every SimTAK route now says so. Install this version before you rebuild on CloudTAK v14.21.1 or newer.
+- The daily build check also loads the routes the way newer CloudTAK does and calls each one without a login (`scripts/routes.mjs`).
+
 ## 0.11.0
 
 - **Send an exercise to a training channel.** Before you press Play, choose **Only me** (as before, and still the default) or **A training channel**. Everyone in that channel then sees the units, fires, floods and incidents, in CloudTAK, ATAK and other TAK apps.
