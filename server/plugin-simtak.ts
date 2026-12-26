@@ -8,7 +8,8 @@
  * - GET    /simtak/channels              Training channels I can send to
  * - GET    /simtak/exercise               My exercise and everything on its map
  * - POST   /simtak/exercise               Start one
- * - POST   /simtak/exercise/:command      pause or resume
+ * - POST   /simtak/exercise/:command      pause, resume, or start one that waits for its time
+ * - POST   /simtak/loop                 Start again when it ends
  * - POST   /simtak/own/check            Look at a scenario someone made themselves
  * - POST   /simtak/own/copy             Make one out of any scenario
  * - POST   /simtak/speed                Play my exercise faster
@@ -229,6 +230,9 @@ const ExerciseStateJson = Type.Object({
             height: Type.Integer(),
             closest: Type.Integer(),
         })),
+        loop: Type.Boolean({ description: 'Starts again when it ends' }),
+        round: Type.Integer({ description: 'How many times it has started' }),
+        startsIn: NumberOrNull('Milliseconds until it starts, or starts again'),
         elapsed: Type.Integer(),
         jumping: NumberOrNull('Where a jump is going while it runs'),
         duration: Type.Integer(),
@@ -469,6 +473,8 @@ export default async function router(schema: Schema, config: ConfigStateless) {
             moves: MovesJson,
             edits: EditsJson,
             limits: LimitsJson,
+            loop: Type.Optional(Type.Boolean({ description: 'Start again when it ends. Only in a dry run' })),
+            wait: Type.Optional(Type.Integer({ minimum: 0, maximum: 24 * 60 * 60 * 1000, description: 'Start after this many milliseconds. Only in a dry run' })),
             live: Type.Optional(Type.Object({
                 channel: Type.String({ minLength: 1, maxLength: 200 }),
                 confirm: Type.String({ maxLength: 200, description: 'The name of the channel again, typed by the person' }),
@@ -531,6 +537,22 @@ export default async function router(schema: Schema, config: ConfigStateless) {
         try {
             const user = await Auth.as_user(config, req);
             res.json({ exercise: exercises.setSpeed(user.email, req.body.speed) });
+        } catch (err) {
+            Err.respond(forPerson(err), res);
+        }
+    });
+
+    await schema.post('/simtak/loop', {
+        name: 'SimTAK Loop',
+        group: 'SimTAK',
+        security: Auth.security({}),
+        description: 'Start the exercise this person has running again each time it ends, or not any more. Only in a dry run',
+        body: Type.Object({ on: Type.Boolean() }),
+        res: ExerciseJson,
+    }, async (req, res) => {
+        try {
+            const user = await Auth.as_user(config, req);
+            res.json({ exercise: exercises.setLoop(user.email, req.body.on) });
         } catch (err) {
             Err.respond(forPerson(err), res);
         }
@@ -605,8 +627,8 @@ export default async function router(schema: Schema, config: ConfigStateless) {
         name: 'Control SimTAK Exercise',
         group: 'SimTAK',
         security: Auth.security({}),
-        description: 'Pause or resume the exercise this person has running',
-        params: Type.Object({ command: Type.Union([Type.Literal('pause'), Type.Literal('resume')]) }),
+        description: 'Pause or resume the exercise this person has running, or start one now that waits for its time',
+        params: Type.Object({ command: Type.Union([Type.Literal('pause'), Type.Literal('resume'), Type.Literal('start')]) }),
         res: ExerciseJson,
     }, async (req, res) => {
         try {

@@ -74,6 +74,8 @@
 .simtak .st-field { display: block; font-size: .86rem; color: var(--st-muted); }
 .simtak .st-field input { display: block; width: 100%; margin-top: 8px; accent-color: var(--st-accent); }
 .simtak .st-field b { color: var(--st-text); }
+.simtak .st-check { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.simtak .st-check input { width: 18px; height: 18px; accent-color: var(--st-accent); }
 
 .simtak .st-tabs { display: flex; border-bottom: 1px solid var(--st-line); flex-shrink: 0; }
 .simtak .st-tabs button { flex: 1; min-height: 44px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--st-muted); }
@@ -144,6 +146,7 @@
 .simtak .st-mine { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
 .simtak .st-speed { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-bottom: 1px solid var(--st-line); flex-shrink: 0; }
 .simtak .st-speed .st-segmented { flex: 1; }
+.simtak .st-play .st-clock { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .simtak .st-list li { flex-wrap: wrap; }
 .simtak .st-list .st-other { min-height: 34px; padding: 0 10px; font-size: .8rem; background: transparent; border: 1px solid #e5584a; color: #ff9a8c; }
 .simtak .st-kinds { flex: 1 0 100%; display: flex; gap: 6px; }
@@ -221,8 +224,14 @@
 /* The bar at the bottom of the map. CloudTAK's own box has 8px of padding around it. */
 .simtak.simtak-bar { position: relative; display: flex; align-items: center; gap: 8px; height: 48px; margin: 0 -8px; padding: 0 8px; border-radius: 8px; white-space: nowrap; }
 .simtak-bar button { min-height: 36px; }
-.simtak-bar .st-wide { width: calc(100vw - 920px); min-width: 480px; max-width: 1100px; display: flex; align-items: center; gap: 8px; }
-.simtak-bar .st-wide .st-clock { flex: 1; }
+.simtak-bar .st-wide { width: calc(100vw - 920px); min-width: 500px; max-width: 1100px; display: flex; align-items: center; gap: 6px; }
+.simtak-bar .st-wide > * { flex-shrink: 0; }
+.simtak-bar .st-wide .st-clock { flex: 1 1 auto; font-size: .82rem; }
+.simtak-bar .st-wide .st-segmented button { flex: 0 0 auto; padding: 4px 7px; font-size: .8rem; white-space: nowrap; }
+.simtak-bar .st-wide .st-select { width: 54px; padding: 0 4px; }
+.simtak-bar .st-wide .st-icon { min-width: 34px; padding: 0 6px; }
+.simtak-bar .st-wide .st-stop { padding: 0 10px; }
+@media (max-width: 1479px) { .simtak-bar .st-wide .st-select { display: none; } }
 .simtak-bar .st-above { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; gap: 6px; white-space: normal; }
 .simtak-bar .st-feed { align-self: center; max-width: 520px; background: rgba(20, 24, 30, .92); border: 1px solid var(--st-line); border-radius: 8px; padding: 6px 10px; font-size: .85rem; }
 .simtak-bar .st-feed time { color: var(--st-muted); margin-right: 6px; }

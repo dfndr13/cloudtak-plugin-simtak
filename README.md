@@ -65,7 +65,7 @@ While it plays:
 - The timeline has a lane for each unit: the bar starts when the unit appears, stripes mean it is circling or flying a pattern, and a white line is a new order. Yellow flags are events on the map, and dots are messages, grey until they are sent. **List** shows the same as text. The arrow hides it.
 - Pause, resume and stop from the panel or from the bar at the bottom of the map.
 
-On a phone or in a window under 1200 pixels wide, the timeline is a tab in the panel.
+On a phone or in a window under 1360 pixels wide, the timeline is a tab in the panel.
 
 **Speed** plays it at 1×, 2×, 5× or 10×. Units fly the same paths, only sooner. To go straight to a time, see [Jump to a moment](#jump-to-a-moment).
 
@@ -123,6 +123,15 @@ The Christmas story from Luke 2 and Matthew 2, in 14 scenes and 24 minutes. In t
 ### Trainer sheet
 
 Pick a scenario and press **Trainer sheet**, or the clipboard at the top of the panel, also while it plays. It lists every scene, message, alert and new marker with its time, all units, and room for notes. Names, types and alerts you changed in the Adjust step are on it. **Print** also saves it as a PDF. It works for ready-made and custom scenarios, and nothing is sent anywhere.
+
+### Loop, or start at a time
+
+In the **Adjust** step, or under **Just go with it**:
+
+- **Start again each time it ends** plays it over and over, for a display screen or a training table. The end stays on the map for 10 seconds. **Loop** switches it on and off while it plays. It goes on as long as CloudTAK is open on it.
+- **At a time** starts it by itself, up to a day ahead. You can close CloudTAK, but open it within 10 minutes after the start, or the exercise stops. Until then you can start it now or cancel it. A restart of CloudTAK clears it.
+
+Both are for **Only me**: an exercise in a training channel is always started by a person.
 
 ### Jump to a moment
 
@@ -252,7 +261,8 @@ An exercise sent to a training channel needs the height of the ground under it. 
 - The installer only adds SimTAK's own files: `app/plugins/simtak.ts`, `app/plugins/simtak/`, `app/simtak/`, `api/stateless/routes/plugin-simtak.ts` and `api/stateless/lib/simtak/`. It changes none of CloudTAK's, so CloudTAK updates are not blocked.
 - The plugin uses CloudTAK's plugin interface and none of its internal components. A daily check builds it with the latest CloudTAK release.
 - Each exercise runs in its own small process with 96 MB of memory for its data. If it crashes, hangs or runs out of memory, that exercise stops with a message and CloudTAK carries on. The tests do all of these on purpose.
-- One exercise per person, five per server.
+- One exercise per person, five per server. One that waits for its start time runs no process; at most 20 wait.
+- An exercise nobody looks at stops after 10 minutes, also a loop.
 - Own scenarios are checked by the server each time and never kept there.
 - Nothing is sent to TAK unless the person chose a training channel and typed its name. The server checks both again.
 - No database tables, and the exercise's process gets none of CloudTAK's passwords or keys.

@@ -7,6 +7,10 @@
 - Scenes are in the timeline too: a row in **Lanes** and entries in **List**. Click one to jump there.
 - **New scenario: The night in Bethlehem.** The Christmas story in 14 scenes, from the full town to the road to Egypt. **Put it in Bethlehem** in the Place step sets it in the real town, or put it anywhere else.
 - **Trainer sheet**: the whole plan of any scenario to read or print, made by itself. Scene by scene: when, who says what, what appears and what to watch for, with room for notes.
+- **Start again each time it ends**: a loop for a display screen or a training table. Switch it on before or while it plays; the end stays on the map for 10 seconds.
+- **Start at a time**: set a time up to a day ahead and it starts by itself, also with CloudTAK closed.
+- A loop and a start time are for a dry run only: nothing goes to a channel by itself.
+- Fixed: on screens under about 1500 pixels wide, buttons in the bar at the bottom were squashed, and under 1360 it ran over the panel.
 - **Go back and forth**: a new order for custom scenarios. A unit goes to a place and back again and again, like a guard on a round.
 - New unit types: Person or group, Animals and Rider.
 - Three other ready-made scenarios have scenes: Flood rescue 8, Coastal storm 10 and Windstorm 3.

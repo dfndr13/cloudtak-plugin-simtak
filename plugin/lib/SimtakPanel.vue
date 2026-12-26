@@ -55,6 +55,41 @@
                     Close
                 </button>
             </div>
+            <div
+                v-else-if='ex.status === "waiting"'
+                class='st-body'
+            >
+                <div
+                    v-if='state.error'
+                    class='st-error'
+                    role='alert'
+                    v-text='state.error'
+                />
+                <div
+                    class='st-tap done'
+                    role='status'
+                >
+                    {{ ex.startsIn === 0 ? 'Waiting for room on the server' : `Starts ${timeIn(ex.startsIn ?? 0)}, in ${countdown(ex.startsIn ?? 0)}` }}
+                </div>
+                <p class='st-muted'>
+                    {{ ex.loop ? 'It starts again each time it ends. ' : '' }}You can close CloudTAK. Open it within 10 minutes after the start, or the exercise stops.
+                </p>
+                <button
+                    type='button'
+                    :disabled='state.busy'
+                    @click='startNow'
+                >
+                    Start now
+                </button>
+                <button
+                    type='button'
+                    class='st-stop'
+                    :disabled='state.busy'
+                    @click='stop'
+                >
+                    Cancel the start
+                </button>
+            </div>
             <template v-else>
                 <div
                     v-if='ex.live?.error'
@@ -86,7 +121,7 @@
                     <span
                         class='st-clock'
                         role='status'
-                    >{{ state.jumpTo !== null ? `Jumping to ${clock(state.jumpTo)}…` : `${STATUS[ex.status] ?? ex.status} ${clock(ex.elapsed)}` }}</span>
+                    >{{ state.jumpTo !== null ? `Jumping to ${clock(state.jumpTo)}…` : ex.startsIn !== null ? `Starts again in ${countdown(ex.startsIn)}` : `${ex.round > 1 && ex.status === "playing" ? `Round ${ex.round}` : STATUS[ex.status] ?? ex.status} ${clock(ex.elapsed)}` }}</span>
                     <button
                         type='button'
                         class='st-second'
@@ -118,6 +153,17 @@
                             {{ n }}×
                         </button>
                     </div>
+                    <button
+                        v-if='!ex.live'
+                        type='button'
+                        class='st-second st-follow'
+                        :aria-pressed='ex.loop'
+                        :title='ex.loop ? "It starts again each time it ends. Press to stop that" : "Start again each time it ends"'
+                        :disabled='state.busy'
+                        @click='setLoop(!ex.loop)'
+                    >
+                        Loop
+                    </button>
                 </div>
                 <div
                     class='st-tabs'
@@ -573,7 +619,7 @@
                     <SimtakLive />
                     <button
                         type='button'
-                        :disabled='state.busy || !liveReady()'
+                        :disabled='state.busy || !playReady()'
                         @click='play'
                     >
                         <IconPlayerPlayFilled :size='16' /> Just go with it
@@ -733,10 +779,10 @@
                 <button
                     v-else
                     type='button'
-                    :disabled='!state.picked || !state.place || state.busy || !liveReady()'
+                    :disabled='!state.picked || !state.place || state.busy || !playReady()'
                     @click='play'
                 >
-                    <IconPlayerPlayFilled :size='16' /> Play
+                    <IconPlayerPlayFilled :size='16' /> {{ when.later && !live.on ? 'Set' : 'Play' }}
                 </button>
             </div>
         </template>
@@ -757,7 +803,7 @@ import SimtakTimeline from './SimtakTimeline.vue';
 import { build, choose as chooseMine, download, editChosen, editMine, loadMine, openFile, remove, startNew } from './build.ts';
 import { EXAMPLES, parseOrder } from './orders.ts';
 import type { Order } from './orders.ts';
-import { ALERTS, alert, choose, linkKinds, linkText, order, clock, feet, findSpots, goTo, heightText, liveReady, loadScenarios, nextSpot, openSheet, panelOpen, pause, pick, placeAt, placedItems, play, putBack, reset, resume, setLimits, setSpeed, setTurn, startPlacing, state, stop, tooClose, underneath, zoomTo } from './store.ts';
+import { ALERTS, alert, choose, countdown, linkKinds, linkText, order, clock, feet, findSpots, goTo, heightText, live, loadScenarios, nextSpot, openSheet, panelOpen, pause, pick, placeAt, placedItems, play, playReady, putBack, reset, resume, setLimits, setLoop, setSpeed, setTurn, startNow, startPlacing, state, stop, timeIn, tooClose, underneath, when, zoomTo } from './store.ts';
 import type { Scenario } from './store.ts';
 import { COLORS, MIDDLE } from './layers.ts';
 import { wide } from './wide.ts';

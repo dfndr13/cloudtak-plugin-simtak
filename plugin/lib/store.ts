@@ -56,6 +56,8 @@ export type Exercise = {
     lat: number; lon: number; turn: number; elapsed: number; duration: number; messages: number;
     /** Where a jump is going while it runs */
     jumping: number | null;
+    /** Starts again when it ends, how many times it has started, and milliseconds until it does */
+    loop: boolean; round: number; startsIn: number | null;
     units: Unit[]; hazards: Hazard[]; lines: Line[]; limits: Limits; conflicts: Conflict[]; speed: number;
     alerts: Array<{ unit: string; name: string; kind: string; from: number; to: number; now: boolean }>;
     comms: Array<{ from: string; text: string; kind: string; t: number }>;
@@ -172,7 +174,9 @@ function draw(): void {
     if (!api) return;
     try {
         layers ??= new SimtakLayers(api.map);
-        if (state.exercise) layers.exercise(state.exercise, tooClose());
+        // Until its time, where everything will start
+        if (state.exercise?.status === 'waiting' && state.place) layers.preview(placedItems(), state.place, state.turn, null, false);
+        else if (state.exercise) layers.exercise(state.exercise, tooClose());
         else if (painter) { if (panel) painter(layers); else layers.clear(); }
         else if (panel && state.place) layers.preview(placedItems(), state.place, state.turn, state.moving, state.step === 4);
         else layers.clear();
@@ -206,7 +210,7 @@ let unwatchMap: (() => void) | undefined;
 /** The map goes to a scene when it starts, and again when what it is about leaves the picture */
 function followScene(): void {
     const ex = state.exercise;
-    if (!ex || !api || !state.follow || !state.timeline || state.timelineOf !== ex.id || state.jumpTo !== null || ex.jumping !== null) return;
+    if (!ex || ex.status === 'waiting' || !api || !state.follow || !state.timeline || state.timelineOf !== ex.id || state.jumpTo !== null || ex.jumping !== null) return;
     const now = sceneAt(ex.elapsed);
     if (now < 0) return;
     const scene = state.timeline.scenes[now], spots = sceneSpots(scene), key = `${ex.id} ${String(now)}`;
@@ -789,20 +793,52 @@ export async function loadChannels(): Promise<void> {
 /** Only me, or a channel that was confirmed */
 export const liveReady = () => !live.on || (!live.loading && !live.error && live.channel !== '' && live.typed.trim() === live.channel);
 
+/** When it starts, and whether it starts again: only for an exercise nobody else sees */
+export const when = reactive({ later: false, at: '', loop: false });
+/** Until the time that was filled in: today, or tomorrow if that has passed */
+function startsIn(): number | null {
+    const [h, m] = when.at.split(':').map(Number);
+    if (!when.at || !Number.isInteger(h) || !Number.isInteger(m)) return null;
+    const now = new Date(), at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+    // Never over a day, also when the clocks change
+    return Math.min(at.getTime() - now.getTime(), 24 * 60 * 60 * 1000);
+}
+/** The time this many milliseconds from now, in words */
+export function timeIn(ms: number): string {
+    const at = new Date(Date.now() + ms);
+    return `${at.getDate() === new Date().getDate() ? '' : 'tomorrow '}${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+}
+export function startText(): string {
+    const ms = startsIn();
+    return ms === null ? '' : `Starts ${timeIn(ms)}.`;
+}
+/** A countdown like 12:03, or 1:12:03 */
+export function countdown(ms: number): string {
+    const s = Math.ceil(ms / 1000), two = (n: number) => String(n).padStart(2, '0');
+    return s < 3600 ? `${String(Math.floor(s / 60))}:${two(s % 60)}` : `${String(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+export const playReady = () => liveReady() && (live.on || !when.later || when.at !== '');
+
 export async function play(): Promise<void> {
-    if (!state.place || !state.picked || !liveReady()) return;
+    if (!state.place || !state.picked || !playReady()) return;
     cancelPlacing();
     endAdjusting();
     state.follow = true;
     const moves = asMoves();
-    await act('exercise', 'POST', { ...choice(), lat: state.place.lat, lon: state.place.lon, turn: state.turn, moves, edits: Object.values(state.edits), limits: state.limits, ...(live.on ? { live: { channel: live.channel, confirm: live.typed.trim() } } : {}) });
-    if (state.exercise) Object.assign(live, { on: false, typed: '' });
+    await act('exercise', 'POST', { ...choice(), lat: state.place.lat, lon: state.place.lon, turn: state.turn, moves, edits: Object.values(state.edits), limits: state.limits, ...(live.on ? { live: { channel: live.channel, confirm: live.typed.trim() } } : { loop: when.loop, ...(when.later ? { wait: startsIn() ?? 0 } : {}) }) });
+    if (state.exercise) {
+        Object.assign(live, { on: false, typed: '' });
+        Object.assign(when, { later: false, at: '', loop: false });
+    }
     if (!state.exercise && state.step === 4) startAdjusting();      // it did not start
 }
+export const startNow = () => act('exercise/start', 'POST');
+export const setLoop = (on: boolean) => act('loop', 'POST', { on });
 export const setSpeed = (speed: number) => act('speed', 'POST', { speed });
 /** Go to a time. Back in time it starts over */
 export async function jump(to: number): Promise<void> {
-    if (state.busy || !state.exercise) return;
+    if (state.busy || !state.exercise || state.exercise.status === 'waiting') return;
     state.jumpTo = Math.round(Math.max(0, Math.min(to, state.exercise.duration - 1000)));
     try {
         await act('jump', 'POST', { to: state.jumpTo });
