@@ -10,10 +10,18 @@ export type Action = {
     lat?: number; lon?: number; label?: string; /** Who says it, or where a line starts */ from?: string | number[]; text?: string; state?: string; kind?: string; affiliation?: string;
     id?: string; startRadius?: number; endRadius?: number; growMs?: number; durationMs?: number; color?: string; dashed?: boolean; to?: number[]; params?: Record<string, unknown>;
 };
+/**
+ * A part of the story: from `t` until the next scene. For the trainer only: it does not change
+ * what happens and is never sent. `focus` are units and other things to look at, by uid or id
+ * in a scenario; in a timeline units go by name, as the engine gives them other uids. Empty is
+ * everything.
+ */
+export type Scene = { t: number; title: string; note: string; focus: string[] };
 export type Timeline = {
-    lanes: Array<{ label: string; from: number; air: boolean; heights: number[][]; orders: number[]; circling: number[][]; alerts: number[][] }>;
+    lanes: Array<{ label: string; from: number; air: boolean; heights: number[][]; orders: number[]; circling: number[][]; alerts: number[][]; type: string; /** What each of the alerts is */ kinds: string[] }>;
     events: Array<{ t: number; label: string }>;
     messages: Array<{ t: number; from: string; text: string }>;
+    scenes: Scene[];
 };
 /** A unit that can be changed. `heights` are its [time, feet]: at the start, then every order to climb or descend */
 export type UnitPlan = { item: number; callsign: string; type: string; heights: number[][]; alerts: PlannedAlert[] };
@@ -74,6 +82,17 @@ function renamer(names: Map<string, string>, all: string[]): (text: string) => s
     }
     const find = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...words.keys()].sort((a, b) => b.length - a.length).map((w) => literal(w) + (/\d$/.test(w) ? '' : '(?! \\d)')).join('|')})(?![\\p{L}\\p{N}])`, 'gu');
     return (text) => text.replace(find, (w) => words.get(w) ?? w);
+}
+
+/** Scenes with the names units have now */
+export function renameScenes(scenes: Scene[], was: Action[], now: Action[]): Scene[] {
+    const before = was.filter((a) => a.action === 'spawn'), after = new Map(now.filter((a) => a.action === 'spawn').map((a) => [a.uid, String(a.callsign || a.uid)]));
+    const all = before.map((a) => String(a.callsign || a.uid));
+    const rename = renamer(new Map(before.flatMap((a, i): Array<[string, string]> => {
+        const name = after.get(a.uid);
+        return name !== undefined && name !== all[i] ? [[all[i], name]] : [];
+    })), all);
+    return scenes.map((s) => ({ ...s, title: rename(s.title), note: rename(s.note) }));
 }
 
 export function applyEdits(actions: Action[], edits: Edit[], types: Types): Action[] {
@@ -161,8 +180,9 @@ function heights(unit: Action, orders: Action[], end: number, climb: number): nu
     return out;
 }
 
-/** When units appear and get orders, how high they are, and when messages go out */
-export function timelineOf(actions: Action[], types: Types, climb: number): Timeline {
+/** When units appear and get orders, how high they are, when messages go out and what the scenes are */
+export function timelineOf(actions: Action[], types: Types, climb: number, scenes: Scene[] = []): Timeline {
+    const names = new Map(actions.filter((a) => a.action === 'spawn').map((a) => [String(a.uid), String(a.callsign || a.uid)]));
     const duration = Math.max(...actions.map((a) => a.t));
     return {
         lanes: actions.filter((a) => a.action === 'spawn').map((unit) => {
@@ -175,10 +195,12 @@ export function timelineOf(actions: Action[], types: Types, climb: number): Time
                 circling: modes.flatMap((a, i) => (['orbit', 'pattern'].includes(a.mode ?? '') ? [[a.t, modes[i + 1] ? modes[i + 1].t : duration]] : [])),
                 // A third number 1 marks a lost link
                 alerts: alertsOf(actions, unit.uid).map((a) => [a.from, a.to ?? duration, ...(isLink(a.kind) ? [1] : [])]),
+                type: String(unit.type), kinds: alertsOf(actions, unit.uid).map((a) => a.kind),
             };
         }),
         events: actions.filter((a) => AREAS.includes(a.action) && a.label && !(a.lat === 0 && a.lon === 0)).map((a) => ({ t: a.t, label: String(a.label) })),
         messages: actions.filter((a) => a.action === 'message').map((a) => ({ t: a.t, from: typeof a.from === 'string' ? a.from : '', text: String(a.text || '') })),
+        scenes: scenes.map((s) => ({ ...s, focus: s.focus.map((f) => names.get(f) ?? f) })).sort((a, b) => a.t - b.t),
     };
 }
 

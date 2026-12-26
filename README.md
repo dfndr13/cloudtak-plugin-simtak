@@ -1,6 +1,6 @@
 # SimTAK for CloudTAK
 
-Training scenarios on the CloudTAK map. Pick one of 36 ready-made scenarios or make your own, put it anywhere in the world, turn it to fit the ground, and play it.
+Training scenarios on the CloudTAK map. Pick one of 37 ready-made scenarios or make your own, put it anywhere in the world, turn it to fit the ground, and play it.
 
 **A dry run unless you say otherwise.** Only the person who starts an exercise sees it, and nothing is sent to TAK. To show it to trainees, [send it to a training channel](#send-it-to-a-training-channel).
 
@@ -15,9 +15,10 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 ## Features
 
 - **For trainees**: send an exercise to one training channel, and everyone in it sees the units, fires and floods in their TAK app.
-- **36 ready-made scenarios**: flood rescue, coastal storm and windstorm, with radio messages. They work anywhere in the world.
+- **37 ready-made scenarios**: flood rescue, coastal storm, windstorm and the Christmas story, with radio messages. They work anywhere in the world.
 - **Your own scenarios**: make one from nothing, or change a ready-made one as much as you like.
 - **911 alerts**: any unit can press its emergency button, when you say so or at a planned time.
+- **Scenes**: the parts of the story, with what to watch for. The map goes to each one.
 - **Jump to a moment**: go straight to any time, ahead or back, from the timeline.
 - **Lost link**: a drone flies home, holds and then flies home, or goes silent; other units lose contact. Live or planned.
 - **Typed orders** while it plays: headings, turns, heights and speeds, like "turn left 270, climb 1500".
@@ -35,7 +36,7 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 ## Use
 
 1. Main menu → **SimTAK**.
-2. **Scenario**: pick one of the cards. They come in three groups: flood rescue, coastal storm and windstorm. **Custom** has the ones you made.
+2. **Scenario**: pick one of the cards. They come in four groups: flood rescue, coastal storm, windstorm and Christmas. **Custom** has the ones you made.
 3. **Place**: click the map where the middle of the exercise should be. The map shows where everything starts.
 4. **Turn**: use the slider to fit it to the ground. If it looks right, press **Just go with it** and it plays.
 5. **Adjust** (if you want): move anything that landed in an odd place, like rising water in the middle of a field. Drag it on the map, or click it, or its name in the list, and then click where it should be. **Put all back** undoes it. Then press **Play**.
@@ -105,6 +106,24 @@ Only you see alerts. They are not sent to TAK, also not to a training channel.
 
 ![A 911 alert while it plays](docs/alert.png)
 
+### Scenes
+
+Some scenarios are split into scenes. The cards say how many: Flood rescue 8, Coastal storm 10, Windstorm 3 and The night in Bethlehem have them, and your own can too.
+
+- While it plays, a card shows the scene you are in and what to watch for. The arrows go to the scene before or after, like [a jump](#jump-to-a-moment).
+- The map goes to what the scene is about, and again when that leaves the picture. Move the map yourself and it stops; **Follow** starts it again.
+- In the timeline, **Lanes** has a row of scenes and **List** shows their notes. Click one to jump there.
+
+Scenes are only for you. They change nothing in the exercise, and are never sent to a training channel.
+
+### The night in Bethlehem
+
+The Christmas story from Luke 2 and Matthew 2, in 14 scenes and 24 minutes. In the **Place** step, **Put it in Bethlehem** sets it in the real town. It is told faster than life, so people walk at the speed of a car, and Jerusalem is drawn closer than it is.
+
+### Trainer sheet
+
+Pick a scenario and press **Trainer sheet**, or the clipboard at the top of the panel, also while it plays. It lists every scene, message, alert and new marker with its time, all units, and room for notes. Names, types and alerts you changed in the Adjust step are on it. **Print** also saves it as a PDF. It works for ready-made and custom scenarios, and nothing is sent anywhere.
+
 ### Jump to a moment
 
 While it plays, open the timeline (**Timeline** tab on a phone, the bar at the bottom on a computer).
@@ -141,7 +160,7 @@ To plan a lost link, press **Edit** on a unit in the Adjust step (or open it in 
 - **Add** a unit, fire, flood, restricted area or incident, then click the map where it goes. Drag it to move it.
 - The list shows each unit's height, with every climb and descent, its speed and its planned alerts, highest aircraft first.
 - Press something in the list, or on the map, to change it: its name, when it appears, and for fires and floods how big they get and how fast.
-- **Orders** tell a unit what to do and when. Aircraft can fly to a place, circle, search an area, fly a heading, and climb or descend. Vehicles drive by road, or straight there. Any unit can stop, change side or leave the map. For a flight the panel says about when it gets there.
+- **Orders** tell a unit what to do and when. Aircraft can fly to a place, circle, search an area, go back and forth, fly a heading, and climb or descend. Vehicles, people and animals go by road, or straight there, and can go back and forth like a guard on a round. Any unit can stop, change side or leave the map. For a flight the panel says about when it gets there.
 - **Messages** have a time, who says it, and what is said.
 - **Save and play** takes you to the Adjust step with everything where you put it. **Save** only keeps it.
 
@@ -151,7 +170,9 @@ To change a ready-made scenario beyond names and places, put it on the map and p
 
 Your scenarios are kept in this browser, on this computer. Clearing the browser's data removes them, so **Download** the ones you want to keep. **Open a file** brings one back, also on another computer. Something you were still making comes back after reloading the page.
 
-A scenario can have 60 units, 60 other things on the map and 200 messages, and last up to 4 hours.
+Under **Scenes**, press **Add a scene** to split it into parts: when it starts, a title, what to watch for, and what the map should show. With nothing ticked the map shows everything.
+
+A scenario can have 60 units, 60 other things on the map, 200 messages and 40 scenes, and last up to 4 hours.
 
 ![Making a scenario](docs/build.png)
 
@@ -203,7 +224,7 @@ No additional configuration required. To show exercises to trainees, make a trai
 {
   "id": "simtak",
   "name": "SimTAK",
-  "description": "Training scenarios on the CloudTAK map: 36 ready-made exercises or your own, placed anywhere in the world. Only you see them, or everyone in a training channel.",
+  "description": "Training scenarios on the CloudTAK map: 37 ready-made exercises or your own, placed anywhere in the world. Only you see them, or everyone in a training channel.",
   "repo": "https://github.com/dfndr13/cloudtak-plugin-simtak.git",
   "ref": "main",
   "added": "2026-12-18",

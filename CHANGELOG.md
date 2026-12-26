@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.0
+
+- **Scenes.** A scenario can be split into parts of the story, each with a title and a short note on what to watch for or ask. While it plays, a card shows the scene you are in, and the arrows go to the one before or after.
+- **The map follows the story.** It goes to the units and places each scene is about, wherever the scenario was put. Moving the map yourself stops it; **Follow** starts it again.
+- Scenes are in the timeline too: a row in **Lanes** and entries in **List**. Click one to jump there.
+- **New scenario: The night in Bethlehem.** The Christmas story in 14 scenes, from the full town to the road to Egypt. **Put it in Bethlehem** in the Place step sets it in the real town, or put it anywhere else.
+- **Trainer sheet**: the whole plan of any scenario to read or print, made by itself. Scene by scene: when, who says what, what appears and what to watch for, with room for notes.
+- **Go back and forth**: a new order for custom scenarios. A unit goes to a place and back again and again, like a guard on a round.
+- New unit types: Person or group, Animals and Rider.
+- Three other ready-made scenarios have scenes: Flood rescue 8, Coastal storm 10 and Windstorm 3.
+- **Custom** scenarios can have up to 40 scenes, and a copy of a ready-made one keeps its scenes. Scenarios saved or downloaded before this version still open.
+- Scenes are for the person running the exercise. They change nothing in it and are never sent to a channel.
+
 ## 0.11.1
 
 - Fixed: CloudTAK v14.21.1 and newer did not start with SimTAK installed. CloudTAK now needs every route to say who may use it, and stops if one does not. Every SimTAK route now says so. Install this version before you rebuild on CloudTAK v14.21.1 or newer.

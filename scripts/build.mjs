@@ -26,7 +26,7 @@ const KTS = (0, eval)(`(${/HEADING_KTS = (\{[^}]*\})/.exec(read('engine/engine.j
 const TYPES = Object.fromEntries(Object.entries(TYPE_META).map(([id, m]) => {
   const air = m.dim === 'air';
   // Those the engine has no speed for: a light plane, a person on foot, a vehicle in town
-  const knots = KTS[id] ?? (air ? 120 : ['infantry', 'person'].includes(id) ? 3 : 35);
+  const knots = KTS[id] ?? (air ? 120 : ['infantry', 'person', 'animal'].includes(id) ? 3 : id === 'rider' ? 7 : 35);
   return [id, { label: m.label, air, ...(m.modes.includes('drive') || air ? {} : { fixed: true }), speed: Math.round(knots * 0.514444 * 10) / 10, alt: air ? m.defaultAlt : 0 }];
 }));
 
@@ -34,16 +34,23 @@ const scenarios = fs.readdirSync(new URL('engine/scenarios/', root)).filter((f) 
   const s = JSON.parse(read(`engine/scenarios/${f}`));
   const preview = previewOf(s.actions, s.origin);
   const duration = Math.max(...s.actions.map((a) => a.t));
+  const scenes = s.scenes ?? [], known = new Set(s.actions.flatMap((a) => (a.action === 'spawn' ? [a.uid] : ['fire', 'flood', 'zone', 'fault'].includes(a.action) ? [a.id] : [])));
+  for (const c of scenes) {
+    const lost = c.focus.find((x) => !known.has(x));
+    if (lost) throw new Error(`${f}: scene "${c.title}" looks at ${lost}, which is not in the scenario`);
+    if (c.t >= duration) throw new Error(`${f}: scene "${c.title}" is after the end`);
+  }
   return {
     id: f.slice(0, -5), title: s.title, group: s.group, about: s.about,
     duration,
     units: s.actions.filter((a) => a.action === 'spawn').length,
-    origin: s.origin, preview, timeline: timelineOf(s.actions, TYPES, CLIMB), actions: JSON.stringify(s.actions),
+    ...(s.place ? { place: { name: s.place, lat: s.origin[0], lon: s.origin[1] } } : {}),
+    origin: s.origin, preview, timeline: timelineOf(s.actions, TYPES, CLIMB, scenes), scenes, actions: JSON.stringify(s.actions),
   };
 });
 
 const out = `// Made by scripts/build.mjs in the SimTAK plugin: change engine/ there, not this file.
-import type { PreviewItem, Timeline, Types } from './timeline.js';
+import type { PreviewItem, Scene, Timeline, Types } from './timeline.js';
 
 export const VERSION = ${JSON.stringify(read('VERSION').trim())};
 
@@ -52,9 +59,13 @@ export type Scenario = {
     /** Milliseconds */
     duration: number;
     units: number;
+    /** The real place it is about, if there is one */
+    place?: { name: string; lat: number; lon: number };
     origin: number[];
     preview: PreviewItem[];
     timeline: Timeline;
+    /** As written, with the uids of its units */
+    scenes: Scene[];
     /** JSON text: only read when the scenario is started */
     actions: string;
 };

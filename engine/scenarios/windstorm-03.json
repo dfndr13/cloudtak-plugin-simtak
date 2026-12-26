@@ -1,4 +1,10 @@
-{"title": "Windstorm 3 — Fire under the line", "group": "Windstorm", "about": "A helicopter follows the damaged line, finds sparks, then smoke, then a brush fire. An engine is sent.", "origin": [1.0, 1.0], "actions": [
+{"title": "Windstorm 3 — Fire under the line", "group": "Windstorm", "about": "A helicopter follows the damaged line, finds sparks, then smoke, then a brush fire. An engine is sent.", "origin": [1.0, 1.0], "scenes": [
+  {"t": 0, "title": "Arcing at the substation", "note": "Utility UAS 1 watches the damaged line. Air 1 launches to follow it.", "focus": ["downed-hv-line", "UTILITY-UAS-1", "AIR-1"]},
+  {"t": 28000, "title": "Sparks under the line", "note": "Air 1 finds sparks. Engine 4 is sent before there is any smoke.", "focus": ["sparks", "AIR-1", "ENGINE-4"]},
+  {"t": 46000, "title": "Smoke showing", "note": "Sparks have become smoke. Watch whether the drones keep clear of the column.", "focus": ["smoke", "AIR-1", "EMS-UAS-1"]},
+  {"t": 58000, "title": "Brush fire", "note": "The fire is burning under a line that may still be live. Ask: how close can Engine 4 go?", "focus": ["brush-fire", "ENGINE-4", "AIR-1"]},
+  {"t": 108000, "title": "Engine 4 on scene", "note": "The first engine is working and asks for help. Discuss: what does the Air Coordinator do with several aircraft around one fire?", "focus": ["brush-fire", "ENGINE-4", "AIR-1"]}
+], "actions": [
   {"t": 0, "action": "spawn", "uid": "AIR-1", "type": "helicopter", "affiliation": "friend", "callsign": "Air 1", "alt": 0, "lat": 0.94997, "lon": 0.958809},
   {"t": 0, "action": "spawn", "uid": "FIRE-UAS-1", "type": "uas_rotary", "affiliation": "friend", "callsign": "Fire UAS 1", "alt": 0, "lat": 0.99847, "lon": 0.992072},
   {"t": 0, "action": "spawn", "uid": "EMS-UAS-1", "type": "uas_rotary", "affiliation": "friend", "callsign": "EMS UAS 1", "alt": 400, "lat": 0.98097, "lon": 0.973766},

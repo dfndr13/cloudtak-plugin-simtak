@@ -14,7 +14,7 @@ import { Live } from './live.js';
 import type { LiveState, Send } from './live.js';
 import { chosen } from './own.js';
 import type { Chosen, Played } from './own.js';
-import { applyEdits, EditError, isDrone, timelineOf } from './timeline.js';
+import { applyEdits, EditError, isDrone, renameScenes, timelineOf } from './timeline.js';
 import type { Action, AlertKind, Edit, Timeline } from './timeline.js';
 
 export type Unit = {
@@ -151,7 +151,7 @@ export class Exercises {
         // Going back in time is a new process, but the same exercise on the trainees' maps
         const live = before?.live ?? (to ? new Live({ exercise: name, ...to, ground: this.#ground }) : null);
         const exercise: Exercise = {
-            live, worker, timeline: timelineOf(actions, TYPES, CLIMB), started: before?.started ?? now, heard: now, asked: now, waiting: new Map(), opts, jump: null,
+            live, worker, timeline: timelineOf(actions, TYPES, CLIMB, renameScenes(scenario.scenes, scenario.actions, actions)), started: before?.started ?? now, heard: now, asked: now, waiting: new Map(), opts, jump: null,
             state: {
                 id: name, scenario: scenario.id, title: scenario.title, duration: scenario.duration,
                 lat: opts.lat, lon: opts.lon, turn: opts.turn, limits: before?.state.limits ?? opts.limits ?? { distance: 500, height: 100 }, speed: before?.state.speed ?? 1, status: 'starting', error: '',

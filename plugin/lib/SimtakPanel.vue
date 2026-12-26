@@ -18,6 +18,15 @@
                 title='Only you see this exercise. Nothing is sent to TAK.'
             >DRY RUN</span>
             <button
+                v-if='ex ? state.timeline : state.picked && !build.own'
+                type='button'
+                class='st-second st-icon'
+                title='Trainer sheet: the whole plan on paper'
+                @click='openSheet'
+            >
+                <IconClipboardList :size='18' />
+            </button>
+            <button
                 type='button'
                 class='st-second st-icon'
                 title='Close'
@@ -94,6 +103,7 @@
                         Stop
                     </button>
                 </div>
+                <SimtakScene v-if='!wide' />
                 <div class='st-speed'>
                     <span class='st-muted'>Speed</span>
                     <div class='st-segmented'>
@@ -443,7 +453,7 @@
                                 @click='chooseMine(s.id)'
                             >
                                 <b v-text='s.own.title' />
-                                <span>{{ s.own.units.length }} unit{{ s.own.units.length === 1 ? '' : 's' }} · {{ Math.round(s.own.duration / 60000) }} min</span>
+                                <span>{{ s.own.units.length }} unit{{ s.own.units.length === 1 ? '' : 's' }} · {{ Math.round(s.own.duration / 60000) }} min{{ s.own.scenes?.length ? ` · ${String(s.own.scenes.length)} scene${s.own.scenes.length === 1 ? '' : 's'}` : '' }}</span>
                             </button>
                             <div
                                 v-if='state.picked === `own ${s.id}`'
@@ -489,7 +499,15 @@
                     >
                         <b v-text='short(s.title)' />
                         <span v-text='s.about' />
-                        <span>{{ s.units }} units · {{ minutes(s) }} min</span>
+                        <span>{{ s.units }} units · {{ minutes(s) }} min{{ s.scenes ? ` · ${String(s.scenes)} scenes` : '' }}</span>
+                    </button>
+                    <button
+                        v-if='state.picked'
+                        type='button'
+                        class='st-second flex-shrink-0'
+                        @click='openSheet'
+                    >
+                        Trainer sheet
                     </button>
                 </template>
                 <template v-else-if='state.step === 2'>
@@ -499,6 +517,14 @@
                     >
                         {{ state.placing ? 'Click the map where the middle of the exercise should be.' : 'Placed. The map shows where everything starts.' }}
                     </div>
+                    <button
+                        v-if='picked?.place'
+                        type='button'
+                        :class='{ "st-second": state.place }'
+                        @click='placeAt(picked.place)'
+                    >
+                        Put it in {{ picked.place.name }}
+                    </button>
                     <button
                         v-if='!state.placing'
                         type='button'
@@ -714,21 +740,24 @@
                 </button>
             </div>
         </template>
+        <SimtakSheet />
     </div>
 </template>
 
 <script setup lang='ts'>
 import { computed, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { IconAlertTriangle, IconPlayerPauseFilled, IconPlayerPlayFilled, IconX } from '@tabler/icons-vue';
+import { IconAlertTriangle, IconClipboardList, IconPlayerPauseFilled, IconPlayerPlayFilled, IconX } from '@tabler/icons-vue';
 import SimtakBuild from './SimtakBuild.vue';
 import SimtakEdit from './SimtakEdit.vue';
 import SimtakLive from './SimtakLive.vue';
+import SimtakScene from './SimtakScene.vue';
+import SimtakSheet from './SimtakSheet.vue';
 import SimtakTimeline from './SimtakTimeline.vue';
 import { build, choose as chooseMine, download, editChosen, editMine, loadMine, openFile, remove, startNew } from './build.ts';
 import { EXAMPLES, parseOrder } from './orders.ts';
 import type { Order } from './orders.ts';
-import { ALERTS, alert, choose, linkKinds, linkText, order, clock, feet, findSpots, goTo, heightText, liveReady, loadScenarios, nextSpot, panelOpen, pause, pick, placedItems, play, putBack, reset, resume, setLimits, setSpeed, setTurn, startPlacing, state, stop, tooClose, underneath, zoomTo } from './store.ts';
+import { ALERTS, alert, choose, linkKinds, linkText, order, clock, feet, findSpots, goTo, heightText, liveReady, loadScenarios, nextSpot, openSheet, panelOpen, pause, pick, placeAt, placedItems, play, putBack, reset, resume, setLimits, setSpeed, setTurn, startPlacing, state, stop, tooClose, underneath, zoomTo } from './store.ts';
 import type { Scenario } from './store.ts';
 import { COLORS, MIDDLE } from './layers.ts';
 import { wide } from './wide.ts';

@@ -61,6 +61,82 @@ test('a copy keeps what was moved, turned and renamed', () => {
     assert.ok(Math.abs(metres(own.units[0], before.units[0]) - Math.hypot(500, 200)) < 3);
 });
 
+test('scenes: kept by a copy, renamed with their units, and checked', () => {
+    const s = chosen({ scenario: 'flood-08' })!, d = detail(s), u = d.units.find((x) => x.callsign === 'Utility UAS 1')!;
+    assert.equal(d.timeline.scenes.length, 3);
+    const own = asOwn(s, { lat: 45, lon: 7, turn: 90, moves: [], edits: [{ item: u.item, callsign: 'SPARROW 2', type: u.type, heights: u.heights.map((h) => h[1]) }] });
+    const lost = own.scenes![1], at = Number(/^U(\d+)$/.exec(lost.focus[0])?.[1]) - 1;
+    assert.equal(own.units[at].callsign, 'SPARROW 2');
+    assert.ok(own.areas.some((a) => a.id === lost.focus[1]));
+    assert.match(lost.note, /^SPARROW 2 loses/);
+    // What a scene looks at is on the map when it plays, under the same name
+    const played = ownScenario(own), known = new Set(played.actions.flatMap((a) => [a.uid, a.id]));
+    for (const c of played.scenes) for (const f of c.focus) assert.ok(known.has(f), f);
+    // Without scenes, as saved before there were any
+    assert.deepEqual(detail(ownScenario(mine())).timeline.scenes, []);
+    const bad = (scenes: Own['scenes']) => () => ownScenario({ ...mine(), scenes });
+    const one = { t: 0, title: 'A', note: '', focus: [] };
+    assert.throws(bad([{ ...one, title: ' ' }]), /needs a title/);
+    assert.throws(bad([one, { ...one, title: 'B' }]), /same time/);
+    assert.throws(bad([{ ...one, t: 400_000 }]), /after the end/);
+});
+
+test('scenes are never part of what the exercise plays', () => {
+    for (const s of SCENARIOS) assert.ok(!s.actions.includes('"scene'), s.id);
+});
+
+test('every scene finds what it looks at while it plays', async () => {
+    for (const s of SCENARIOS.filter((c) => c.scenes.length)) {
+        const u = detail(chosen({ scenario: s.id })!).units[0];
+        x.start('sc', { scenario: s.id, lat: 40, lon: -100, turn: 0, edits: [{ item: u.item, callsign: 'EAGLE 9', type: u.type, heights: u.heights.map((h) => h[1]) }] });
+        await until(() => x.get('sc')!.units.length);
+        for (const c of x.timeline('sc')!.scenes) {
+            await x.jump('sc', c.t + 1500);
+            const now = x.get('sc')!, there = new Set([...now.units.map((n) => n.callsign), ...now.hazards.map((h) => h.id.replace(/^(area|point)-/, ''))]);
+            for (const f of c.focus) assert.ok(there.has(f), `${s.id} "${c.title}": ${f}`);
+        }
+        x.stop('sc');
+    }
+});
+
+test('a unit goes back and forth, and a copy still does', async () => {
+    const o = mine();
+    o.units = [{ callsign: 'WALKER', type: 'person', side: 'friend', lat: 40, lon: -100, alt: 0, t: 0, alerts: [], orders: [{ t: 0, do: 'patrol', lat: 40.001, lon: -100, speed: 10 }] }];
+    o.areas = [];
+    const copy = asOwn(ownScenario(o), { lat: 40, lon: -100, turn: 0, moves: [], edits: [] });
+    assert.equal(copy.units[0].orders[0].do, 'patrol');
+    x.start('walk', { own: copy, lat: 40, lon: -100, turn: 0 });
+    x.setSpeed('walk', 10);
+    const far: number[] = [];
+    await until(() => { const u = x.get('walk')!.units[0]; if (u) far.push(metres(u, { lat: 40, lon: -100 })); return x.get('walk')!.elapsed > 55_000; });
+    const out = far.findIndex((d) => d > 70), back = far.findIndex((d, i) => i > out && d < 45), again = far.findIndex((d, i) => i > back && d > 70);
+    assert.ok(out >= 0 && back > out && again > back && Math.max(...far) < 113, far.map(Math.round).join(' '));
+    x.stop('walk');
+});
+
+test('Bethlehem: everyone is where the story says', async () => {
+    const place = SCENARIOS.find((s) => s.id === 'xmas-01')!.place!;
+    x.start('xmas', { scenario: 'xmas-01', lat: place.lat, lon: place.lon, turn: 0 });
+    await until(() => x.get('xmas')!.units.length);
+    const plan = chosen({ scenario: 'xmas-01' })!.actions, spot = (label: string, n = 0) => { const a = plan.filter((p) => p.label === label)[n]; return { lat: a.lat!, lon: a.lon! }; };
+    const near = async (t: number, who: string[], label: string, within: number, n = 0) => {
+        await x.jump('xmas', t * 1000);
+        for (const name of who) {
+            const u = x.get('xmas')!.units.find((v) => v.callsign === name)!, d = metres(u, spot(label, n));
+            assert.ok(d < within, `${name} is ${String(Math.round(d))} m from ${label} at ${String(t)} s`);
+        }
+    };
+    const riders = ['Wise man 1', 'Wise man 2', 'Wise man 3'];
+    await near(209, ['Mary and Joseph', 'The donkey'], 'THE INN', 60);
+    await near(306, ['Mary and Joseph', 'The donkey'], 'THE STABLE', 40);
+    await near(440, ['Shepherds'], 'A GREAT LIGHT', 330);
+    await near(668, ['Shepherds', 'Mary and Joseph'], 'THE STABLE', 40);
+    await near(838, riders, "HEROD'S COURT, JERUSALEM (drawn closer than it is)", 120);
+    await near(1088, riders, 'THE MANGER', 60);
+    await near(1386, ['Mary and Joseph', 'The donkey'], 'ROAD TO EGYPT', 60);
+    x.stop('xmas');
+});
+
 test('an own scenario plays: units fly, drive, press their button and leave', async () => {
     x.start('me', { own: mine(), lat: 40.01, lon: -100.01, turn: 0 });
     const get = () => x.get('me')!, air = () => get().units.find((u) => u.callsign === 'AIR 1'), engine = () => get().units.find((u) => u.callsign === 'ENGINE 1');

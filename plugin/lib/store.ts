@@ -7,14 +7,18 @@ import { call } from './host.ts';
 import { MIDDLE, onMap, SimtakLayers, toScenario } from './layers.ts';
 import type { Place } from './layers.ts';
 
-export type Scenario = { id: string; title: string; group: string; about: string; duration: number; units: number };
+export type Scenario = { id: string; title: string; group: string; about: string; duration: number; units: number; scenes: number; /** The real place it is about */ place?: Place & { name: string } };
 export type Spot = { name: string; what: string; metres: number; lat: number; lon: number };
 export type PreviewItem = { item: number; thing: string; kind: string; label: string; east: number; north: number; radius: number };
+/** A part of the story, until the next one. `focus`: units by name and other things by id; empty is everything */
+export type Scene = { t: number; title: string; note: string; focus: string[] };
 export type Timeline = {
-    lanes: Array<{ label: string; from: number; air: boolean; heights: number[][]; orders: number[]; circling: number[][]; alerts: number[][] }>;
+    lanes: Array<{ label: string; from: number; air: boolean; heights: number[][]; orders: number[]; circling: number[][]; alerts: number[][]; type: string; kinds: string[] }>;
     events: Array<{ t: number; label: string }>;
     messages: Array<{ t: number; from: string; text: string }>;
+    scenes: Scene[];
 };
+export type Sheet = { title: string; about: string; duration: number; timeline: Timeline };
 export type Unit = {
     uid: string; callsign: string; type: string; label: string; affiliation: string; color: string; glyph: string; sidc: string;
     lat: number; lon: number; air: boolean; alt: number; altTarget: number | null; moving: boolean; course: number; speed: number; alert: string;
@@ -81,6 +85,10 @@ export const state = reactive({
     /** What happens when, for the exercise with the id in timelineOf */
     timeline: null as Timeline | null,
     timelineOf: '',
+    /** The trainer sheet that is open */
+    sheet: null as Sheet | null,
+    /** The map goes to each scene */
+    follow: true,
     /** The bottom timeline is showing */
     timelineOpen: true,
     /** Things moved from where the scenario has them, by item, in metres before turning */
@@ -129,6 +137,8 @@ export function detach(): void {
     endAdjusting();
     letGo?.();
     letGo = undefined;
+    unwatchMap?.();
+    unwatchMap = undefined;
     turnstile++;
     try { layers?.remove(); } catch { /* map gone */ }
     layers = undefined;
@@ -174,8 +184,52 @@ function show(exercise: Exercise | null): void {
     if (exercise) state.limits = exercise.limits;
     if (exercise && state.timelineOf !== exercise.id) void loadTimeline(exercise.id);
     draw();
+    if (exercise) followScene(); else shownScene = '';
     clearTimeout(timer);
     if (exercise && exercise.status !== 'failed') timer = setTimeout(() => { void poll(); }, exercise.speed > 1 ? POLL_MS / 2 : POLL_MS);
+}
+
+/** The scene at a time, or -1 before the first one */
+export const sceneAt = (t: number) => (state.timeline?.scenes ?? []).findLastIndex((s) => s.t <= t);
+/** Where the things of a scene are now. Those that are not there yet, or gone, are left out */
+function sceneSpots(scene: Scene): Array<Place & { radius?: number }> {
+    const ex = state.exercise;
+    if (!ex) return [];
+    // Some ground around a unit, or the map would be too close to see where it is
+    const units = ex.units.map((u) => ({ id: u.callsign, at: [{ lat: u.lat, lon: u.lon, radius: 400 }] }));
+    const others = ex.hazards.map((h) => ({ id: h.id.replace(/^(area|point)-/, ''), at: h.ring.length ? h.ring.map(([lat, lon]) => ({ lat, lon })) : [{ lat: h.lat, lon: h.lon, radius: 400 }] }));
+    return [...units, ...others].filter((x) => !scene.focus.length || scene.focus.includes(x.id)).flatMap((x) => x.at);
+}
+/** The scene the map went to last, with its exercise */
+let shownScene = '';
+let unwatchMap: (() => void) | undefined;
+/** The map goes to a scene when it starts, and again when what it is about leaves the picture */
+function followScene(): void {
+    const ex = state.exercise;
+    if (!ex || !api || !state.follow || !state.timeline || state.timelineOf !== ex.id || state.jumpTo !== null || ex.jumping !== null) return;
+    const now = sceneAt(ex.elapsed);
+    if (now < 0) return;
+    const scene = state.timeline.scenes[now], spots = sceneSpots(scene), key = `${ex.id} ${String(now)}`;
+    if (!spots.length) return;      // its units are still on their way: tried again at the next report
+    try {
+        layers ??= new SimtakLayers(api.map);
+        if (!unwatchMap) {
+            const map = api.map;
+            // Only a person's own hand on the map has an original event
+            const taken = (e: { originalEvent?: unknown }) => { if (e.originalEvent && state.exercise && state.timeline?.scenes.length) state.follow = false; };
+            map.on('dragstart', taken);
+            map.on('zoomstart', taken);
+            unwatchMap = () => { map.off('dragstart', taken); map.off('zoomstart', taken); };
+        }
+        if (shownScene === key && (!scene.focus.length || layers.inView(spots))) return;
+        layers.fit(spots, true);
+        shownScene = key;
+    } catch { /* map not ready */ }
+}
+export function follow(on: boolean): void {
+    state.follow = on;
+    shownScene = '';
+    followScene();
 }
 
 /** After a page reload the exercise is there but its timeline is not */
@@ -187,6 +241,7 @@ async function loadTimeline(id: string): Promise<void> {
         if (state.timelineOf !== id) return;
         state.timeline = timeline;
         if (!timeline) state.timelineOf = '';
+        else followScene();
     } catch {
         if (state.timelineOf === id) state.timelineOf = '';     // tried again at the next report
     }
@@ -300,6 +355,16 @@ export function startPlacing(): void {
     };
 }
 
+/** Put it in the real place it is about */
+export function placeAt({ lat, lon }: Place): void {
+    cancelPlacing();
+    state.place = state.placedAt = { lat, lon };
+    state.turn = 0;
+    forgetMoves();
+    draw();
+    zoomTo();
+}
+
 export function cancelPlacing(): void {
     stopPlacing?.();
     stopPlacing = undefined;
@@ -324,6 +389,27 @@ export function reset(): void {
     state.step = 1;
     void pick('');
 }
+
+/** The plan on paper: of what is playing, or of the picked scenario with what was changed */
+export async function openSheet(): Promise<void> {
+    state.error = '';
+    const ex = state.exercise;
+    if (ex) {
+        if (state.timeline && state.timelineOf === ex.id) state.sheet = { title: ex.title, about: state.scenarios.find((s) => s.id === ex.scenario)?.about ?? '', duration: ex.duration, timeline: state.timeline };
+        return;
+    }
+    const { picked } = state, ready = state.scenarios.find((s) => s.id === picked);
+    const title = state.own?.title ?? ready?.title ?? '';
+    try {
+        // Changed names, types and alerts are in a copy, as when it is played
+        const own = state.place && Object.keys(state.edits).length ? (await call<{ own: Own }>('own/copy', 'POST', copyChoice())).own : state.own;
+        const { duration, timeline } = own ? await call<Detail>('own/check', 'POST', { own }) : await call<Detail>(`scenarios/${encodeURIComponent(picked)}`);
+        if (state.picked === picked && !state.exercise) state.sheet = { title, about: ready?.about ?? '', duration, timeline };
+    } catch (err) {
+        state.error = text(err);
+    }
+}
+export function closeSheet(): void { state.sheet = null; }
 
 /** Everything in the scenario, where it has been moved to */
 export function placedItems(): PreviewItem[] {
@@ -707,6 +793,7 @@ export async function play(): Promise<void> {
     if (!state.place || !state.picked || !liveReady()) return;
     cancelPlacing();
     endAdjusting();
+    state.follow = true;
     const moves = asMoves();
     await act('exercise', 'POST', { ...choice(), lat: state.place.lat, lon: state.place.lon, turn: state.turn, moves, edits: Object.values(state.edits), limits: state.limits, ...(live.on ? { live: { channel: live.channel, confirm: live.typed.trim() } } : {}) });
     if (state.exercise) Object.assign(live, { on: false, typed: '' });
@@ -721,6 +808,7 @@ export async function jump(to: number): Promise<void> {
         await act('jump', 'POST', { to: state.jumpTo });
     } finally {
         state.jumpTo = null;
+        followScene();
     }
 }
 /** A unit presses its emergency button, or without a kind lets it go */

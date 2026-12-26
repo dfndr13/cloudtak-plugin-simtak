@@ -42,6 +42,8 @@ const ScenarioJson = {
     about: Type.String(),
     duration: Type.Integer(),
     units: Type.Integer(),
+    scenes: Type.Integer(),
+    place: Type.Optional(Type.Object({ name: Type.String(), lat: Type.Number(), lon: Type.Number() }, { description: 'The real place it is about' })),
 };
 
 const MovesJson = Type.Array(Type.Object({
@@ -56,6 +58,13 @@ const LimitsJson = Type.Object({
     height: Type.Number({ minimum: 0, maximum: 50000 }),
 }, { default: { distance: 500, height: 100 }, description: 'Aircraft within both of these, in feet, are too close' });
 
+const SceneJson = Type.Object({
+    t: Type.Integer({ minimum: 0, maximum: 4 * 60 * 60 * 1000 }),
+    title: Type.String({ minLength: 1, maxLength: 60 }),
+    note: Type.String({ maxLength: 300 }),
+    focus: Type.Array(Type.String({ minLength: 1, maxLength: 100 }), { maxItems: 30, description: 'Units and other things to look at; empty is everything' }),
+}, { description: 'A part of the story, until the next one. For the trainer only: never sent to a TAK Server' });
+
 const TimelineJson = Type.Object({
     lanes: Type.Array(Type.Object({
         label: Type.String(),
@@ -65,9 +74,12 @@ const TimelineJson = Type.Object({
         orders: Type.Array(Type.Integer()),
         circling: Type.Array(Type.Array(Type.Integer())),
         alerts: Type.Array(Type.Array(Type.Integer())),
+        type: Type.String(),
+        kinds: Type.Array(Type.String(), { description: 'What each of the alerts is' }),
     })),
     events: Type.Array(Type.Object({ t: Type.Integer(), label: Type.String() })),
     messages: Type.Array(Type.Object({ t: Type.Integer(), from: Type.String(), text: Type.String() })),
+    scenes: Type.Array(SceneJson),
 });
 
 const AlertKindJson = Type.Union([Type.Literal('911'), Type.Literal('bell'), Type.Literal('contact')]);
@@ -131,7 +143,7 @@ const OwnJson = Type.Object({
         t: Time,
         orders: Type.Array(Type.Object({
             t: Time,
-            do: Type.Union([Type.Literal('go'), Type.Literal('drive'), Type.Literal('circle'), Type.Literal('search'), Type.Literal('height'), Type.Literal('heading'), Type.Literal('stay'), Type.Literal('side'), Type.Literal('leave')]),
+            do: Type.Union([Type.Literal('go'), Type.Literal('drive'), Type.Literal('circle'), Type.Literal('search'), Type.Literal('patrol'), Type.Literal('height'), Type.Literal('heading'), Type.Literal('stay'), Type.Literal('side'), Type.Literal('leave')]),
             heading: Type.Optional(Type.Number({ minimum: 0, maximum: 360 })),
             turn: Type.Optional(Type.Union([Type.Literal('left'), Type.Literal('right')])),
             lat: Type.Optional(Lat),
@@ -174,6 +186,7 @@ const OwnJson = Type.Object({
         text: Type.String({ minLength: 1, maxLength: 500 }),
         urgent: Type.Boolean(),
     }), { maxItems: 200 }),
+    scenes: Type.Optional(Type.Array(SceneJson, { maxItems: 40 })),
 }, { description: 'A scenario someone made themselves. Times in milliseconds, distances in metres, heights in feet, speeds in metres a second' });
 /** A ready-made scenario by its name, or one's own */
 const ChoiceJson = {
@@ -314,7 +327,7 @@ export default async function router(schema: Schema, config: ConfigStateless) {
             res.json({
                 version: VERSION,
                 types: Object.entries(TYPES).map(([id, type]) => ({ id, label: type.label, air: type.air, fixed: type.fixed ?? false, speed: type.speed, alt: type.alt })),
-                items: SCENARIOS.map((s) => ({ id: s.id, title: s.title, group: s.group, about: s.about, duration: s.duration, units: s.units })),
+                items: SCENARIOS.map((s) => ({ id: s.id, title: s.title, group: s.group, about: s.about, duration: s.duration, units: s.units, scenes: s.timeline.scenes.length, ...(s.place ? { place: s.place } : {}) })),
             });
         } catch (err) {
             Err.respond(err, res);

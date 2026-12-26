@@ -90,6 +90,10 @@ const TYPE_META = {
   ambulance:    { label:'Ambulance',         dim:'ground', uid:'AMB',  cot:'a-f-G-E-V-m',     glyph:{t:'✚',  c:'#ff4d6a'}, modes:['manual','drive','pattern'], defaultAlt:0 },
   le_ground:    { label:'Law Enforcement',   dim:'ground', uid:'LE',   cot:'a-f-G-U-U-L-C',   glyph:{t:'★',  c:'#3aa0ff'}, modes:['manual','drive','pattern'], defaultAlt:0 },
   sar_ground:   { label:'Search & Rescue',   dim:'ground', uid:'SAR',  cot:'a-f-G-U-i-s',     glyph:{t:'SR',  c:'#35d68b'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  // Anyone and anything else on foot or hoof: evacuees, livestock, a mounted patrol
+  person:       { label:'Person or group',   dim:'ground', uid:'PER',  cot:'a-f-G',           glyph:{t:'P',   c:'#ffd76a'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  animal:       { label:'Animals',           dim:'ground', uid:'ANI',  cot:'a-f-G',           glyph:{t:'A',   c:'#e8e2d0'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  rider:        { label:'Rider',             dim:'ground', uid:'RID',  cot:'a-f-G',           glyph:{t:'R',   c:'#d9a0ff'}, modes:['manual','drive','pattern'], defaultAlt:0 },
   fire_station: { label:'Fire Station',      dim:'ground', uid:'FS',   cot:'a-f-G-I-i-f-fd',  glyph:{t:'⌂',  c:'#ff5a3c', fixed:true}, modes:['manual'], defaultAlt:0 },
   eoc:          { label:'EOC / Command Post',dim:'ground', uid:'EOC',  cot:'a-f-G-I-i-e-icp', glyph:{t:'◆',  c:'#ffb400', fixed:true}, modes:['manual'], defaultAlt:0 }
 };
@@ -504,7 +508,7 @@ function stepRejoin(u){
 // along it. The unit waits where it is until the route arrives. If there is no
 // route it holds and says why: it never silently cuts across country.
 const OFFROAD_MPH = 10, FOOT_MPH = 3;
-const onFoot = (u) => u.type === 'infantry';
+const onFoot = (u) => ['infantry', 'person', 'animal', 'rider'].includes(u.type);
 const canDrive = (u) => modesFor(u.type).includes('drive');
 const milesText = (m) => { const mi = m / 1609.344; return (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + ' mi'; };
 function driveMetersLeft(u){

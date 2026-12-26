@@ -44,7 +44,8 @@ globalThis.adjustScenario = function adjustScenario(actions, origin, moves = [])
     if (Array.isArray(a.patternPoints) && a.patternPoints.length) {
       // A search pattern keeps its shape: it all goes with its first point
       const [p] = a.patternPoints, q = follow(p, uid);
-      b.patternPoints = a.patternPoints.map((o) => [o[0] + q[0] - p[0], o[1] + q[1] - p[1]]);
+      // Back and forth between two places: each end goes with what is there
+      b.patternPoints = a.patternPoints.length === 2 ? a.patternPoints.map((o) => follow(o, uid)) : a.patternPoints.map((o) => [o[0] + q[0] - p[0], o[1] + q[1] - p[1]]);
     }
     if (a.params) b.params = part(a.params, uid);
     return b;

@@ -161,6 +161,43 @@
         >
             Add a message
         </button>
+
+        <h2 class='mt-2 mb-0'>
+            Scenes ({{ scenes.length }})
+        </h2>
+        <p class='st-muted'>
+            Parts of the story. The map goes to each one, with a note only you see.
+        </p>
+        <div class='st-pick'>
+            <div
+                v-for='s in scenes'
+                :key='s.key'
+                class='st-row'
+            >
+                <button
+                    type='button'
+                    :aria-expanded='build.open === s.key'
+                    :aria-pressed='build.open === s.key'
+                    @click='toggle(s.key)'
+                >
+                    <time class='st-muted'>{{ clock(s.t) }}</time>
+                    <span class='st-name'>{{ s.title || 'No title yet' }}<small>{{ s.note || 'No note' }}</small></span>
+                </button>
+                <SimtakThing
+                    v-if='build.open === s.key'
+                    kind='scene'
+                    :index='s.index'
+                />
+            </div>
+        </div>
+        <button
+            type='button'
+            class='st-second'
+            :disabled='scenes.length >= 40'
+            @click='addScene'
+        >
+            Add a scene
+        </button>
         <div
             v-if='own.lines.length'
             class='st-line'
@@ -206,12 +243,12 @@
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import SimtakThing from './SimtakThing.vue';
 import SimtakTime from './SimtakTime.vue';
-import { AREA_NAMES, add, addMessage, ask, build, closeBuild, hint, save, saveAndPlace, toggle, typeOf } from './build.ts';
+import { AREA_NAMES, add, addMessage, addScene, ask, build, closeBuild, hint, save, saveAndPlace, toggle, typeOf } from './build.ts';
 import type { Own, OwnUnit } from './build.ts';
 import { COLORS } from './layers.ts';
 import { clock, feet, plannedName, state } from './store.ts';
 
-const MOVING = ['go', 'drive', 'circle', 'search', 'heading'];
+const MOVING = ['go', 'drive', 'circle', 'search', 'patrol', 'heading'];
 
 const emit = defineEmits<{ saved: [] }>();
 const body = useTemplateRef<HTMLElement>('body');
@@ -264,6 +301,8 @@ function speedOf(u: OwnUnit): string {
     return [text, road ? 'road speed' : ''].filter(Boolean).join(', ');
 }
 const messages = computed(() => own.value.messages.map((m, index) => ({ ...m, index, key: `message ${String(index)}` })).sort((a, b) => a.t - b.t));
+
+const scenes = computed(() => (own.value.scenes ?? []).map((s, index) => ({ ...s, index, key: `scene ${String(index)}` })).sort((a, b) => a.t - b.t));
 
 const sure = ref(false);
 watch(() => build.changed, () => { sure.value = false; });

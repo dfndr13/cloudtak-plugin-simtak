@@ -131,12 +131,28 @@ export class SimtakLayers {
             return [{ lat: y - lat, lon: x - lon }, { lat: y + lat, lon: x + lon }];
         });
         const lats = spots.map((s) => s.lat), lons = spots.map((s) => s.lon);
-        // Leave room for CloudTAK's bars and this panel: below on a phone, on the right otherwise
-        const { clientWidth: wide, clientHeight: high } = this.map.getContainer();
-        const padding = wide <= 600
-            ? { top: 90, bottom: Math.round(high * 0.58), left: 70, right: 100 }
-            : { top: 90, bottom: ex && wide >= 1200 ? Math.min(320, Math.round(high * 0.35)) : 80, left: 80, right: Math.min(500, Math.round(wide * 0.4)) };
-        this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding, maxZoom: 16 });
+        this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: this.room(ex), maxZoom: 16 });
+    }
+
+    /** Room for CloudTAK's bars and this panel: below on a phone, on the right otherwise */
+    private room(ex: boolean): { top: number; bottom: number; left: number; right: number } {
+        const box = this.map.getContainer(), { clientWidth: wide, clientHeight: high } = box;
+        if (wide <= 600) return { top: 90, bottom: Math.round(high * 0.58), left: 70, right: 100 };
+        // What is above the bar at the bottom is as high as what it has to say
+        const above = ex ? document.querySelector('.simtak-bar .st-above')?.getBoundingClientRect() : undefined;
+        const covered = above?.height ? box.getBoundingClientRect().bottom - above.top + 20 : 0;
+        return { top: 90, bottom: Math.round(Math.min(high * 0.65, Math.max(80, covered))), left: 80, right: Math.min(500, Math.round(wide * 0.4)) };
+    }
+
+    /** All of these can be seen, or the map is on its way somewhere */
+    inView(all: Place[]): boolean {
+        if (this.map.isMoving()) return true;
+        const { clientWidth: wide, clientHeight: high } = this.map.getContainer(), room = this.room(true);
+        // Not at the very edge of that room, or it would move for every message
+        return all.every((p) => {
+            const { x, y } = this.map.project([p.lon, p.lat]);
+            return x >= room.left - 40 && y >= room.top - 40 && x <= wide - room.right + 40 && y <= high - room.bottom + 40;
+        });
     }
 
     /** The item of the preview at this point of the screen, if any: the nearest dot, or else the name tag on top */

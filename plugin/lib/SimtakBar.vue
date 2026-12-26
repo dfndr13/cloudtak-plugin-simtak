@@ -11,6 +11,7 @@
             >
                 <time>{{ clock(latest.t) }}</time><b>{{ latest.from }}:</b> {{ latest.text }}
             </div>
+            <SimtakScene v-if='wide' />
             <div
                 v-if='wide && state.timelineOpen'
                 class='st-drawer'
@@ -124,6 +125,7 @@
 <script setup lang='ts'>
 import { computed, ref } from 'vue';
 import { IconChevronDown, IconChevronUp, IconPlayerPauseFilled, IconPlayerPlayFilled } from '@tabler/icons-vue';
+import SimtakScene from './SimtakScene.vue';
 import SimtakTimeline from './SimtakTimeline.vue';
 import { clock, pause, resume, setSpeed, state, stop } from './store.ts';
 import { wide } from './wide.ts';
