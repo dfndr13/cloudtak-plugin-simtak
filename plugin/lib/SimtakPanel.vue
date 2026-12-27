@@ -262,9 +262,8 @@
                                 :key='u.uid'
                                 :class='{ "st-red": alarm.has(u.uid) || u.alert }'
                             >
-                                <span
-                                    class='st-dot'
-                                    :style='{ background: u.color }'
+                                <SimtakPicture
+                                    v-bind='{ icon: u.icon, color: u.color }'
                                 />
                                 <span class='st-name'>{{ u.callsign }} <span class='st-muted'>{{ u.label }}</span><b
                                     v-if='u.alert'
@@ -633,7 +632,7 @@
                         {{ chosenName ? `Click the map where ${chosenName} should be.` : 'Drag anything on the map to where it makes sense, or pick it here and then click the map.' }}
                     </div>
                     <p class='st-muted'>
-                        Everything moves by itself. Whole scenario moves it all except the units: put those where you want them, or find staging spots. Edit changes the name of anything, and the type or height of a unit.
+                        Everything moves by itself. Whole scenario moves it all except the units: put those where you want them, or find staging spots. Edit changes the name and icon of anything, and the type or height of a unit.
                     </p>
                     <button
                         type='button'
@@ -707,9 +706,8 @@
                                 :aria-pressed='state.moving === i.item'
                                 @click='choose(i.item)'
                             >
-                                <span
-                                    class='st-dot'
-                                    :style='{ background: COLORS[i.kind] }'
+                                <SimtakPicture
+                                    v-bind='lookOf(i)'
                                 />
                                 <span class='st-name'>{{ i.label || i.kind }}<small v-if='state.edits[i.item]'>{{ changeText(i.item) }}</small><small v-if='state.staged[i.item]'>{{ spotText(i.item) }}</small><small v-if='i.kind !== "unit" && underneath(i.item).length'>same spot as {{ underneath(i.item).join(', ') }}</small></span>
                                 <span
@@ -805,7 +803,8 @@ import { EXAMPLES, parseOrder } from './orders.ts';
 import type { Order } from './orders.ts';
 import { ALERTS, alert, choose, countdown, linkKinds, linkText, order, clock, feet, findSpots, goTo, heightText, live, loadScenarios, nextSpot, openSheet, panelOpen, pause, pick, placeAt, placedItems, play, playReady, putBack, reset, resume, setLimits, setLoop, setSpeed, setTurn, startNow, startPlacing, state, stop, timeIn, tooClose, underneath, when, zoomTo } from './store.ts';
 import type { Scenario } from './store.ts';
-import { COLORS, MIDDLE } from './layers.ts';
+import { lookOf, MIDDLE } from './layers.ts';
+import SimtakPicture from './SimtakPicture.vue';
 import { wide } from './wide.ts';
 
 const STATUS: Record<string, string> = { starting: 'Starting', playing: 'Playing', paused: 'Paused', finished: 'Finished' };
@@ -848,9 +847,10 @@ const editing = ref<number | null>(null);
 function changeText(item: number): string {
     const was = state.units.find((u) => u.item === item), now = state.edits[item];
     if (!now) return '';
-    if (!was) return `was ${state.preview.find((i) => i.item === item)?.label ?? ''}`;
+    const old = state.preview.find((i) => i.item === item), icon = now.icon !== undefined && now.icon !== old?.icon ? 'other icon' : '';
+    if (!was) return [now.callsign !== old?.label ? `was ${old?.label ?? ''}` : '', icon].filter(Boolean).join(', ');
     const type = state.types.find((t) => t.id === now.type)?.label ?? now.type;
-    return [now.callsign !== was.callsign ? `was ${was.callsign}` : '', now.type !== was.type ? `now ${type}` : '', now.heights.some((h, i) => h !== was.heights[i][1]) ? 'other heights' : '', now.alerts && JSON.stringify(now.alerts) !== JSON.stringify(was.alerts) ? `${String(now.alerts.length)} alert${now.alerts.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
+    return [now.callsign !== was.callsign ? `was ${was.callsign}` : '', now.type !== was.type ? `now ${type}` : '', icon, now.heights.some((h, i) => h !== was.heights[i][1]) ? 'other heights' : '', now.alerts && JSON.stringify(now.alerts) !== JSON.stringify(was.alerts) ? `${String(now.alerts.length)} alert${now.alerts.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
 }
 const movable = computed(() => placedItems().sort((a, b) => Number(a.kind === 'unit') - Number(b.kind === 'unit')));
 function spotText(item: number): string {

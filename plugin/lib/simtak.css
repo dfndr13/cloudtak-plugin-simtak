@@ -88,6 +88,7 @@
 .simtak .st-list li { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; }
 .simtak .st-list li:hover { background: var(--st-raised); }
 .simtak .st-list .st-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.simtak .st-picture { width: 26px; height: 26px; margin: -5px; margin-right: -3px; flex: 0 0 26px; }
 .simtak .st-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; background: var(--st-accent); }
 .simtak .st-message { background: var(--st-raised); border-radius: 8px; padding: 7px 10px; font-size: .88rem; }
 .simtak .st-message time, .simtak .st-events time { color: var(--st-muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
@@ -288,3 +289,10 @@
     .simtak-sheet .st-sheet-bar { display: none; }
     .simtak-sheet article { max-width: none; padding: 0; }
 }
+
+/* Choosing an icon */
+.simtak .st-icons-now { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.simtak .st-icons-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; margin-top: 6px; }
+.simtak .st-icons-all button { display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; }
+.simtak .st-icons-all .st-picture { width: 38px; height: 38px; margin: 0; flex: 0 0 38px; }
+.simtak .st-icons-all .st-icons-usual { grid-column: 1 / -1; height: 36px; }

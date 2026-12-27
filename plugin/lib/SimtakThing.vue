@@ -10,7 +10,10 @@
             maxlength='30'
             autocomplete='off'
         ></label>
-        <label><span>Type</span><select v-model='unit.type'>
+        <label><span>Type</span><select
+            v-model='unit.type'
+            @change='unit.icon = ""'
+        >
             <option
                 v-for='t in types'
                 :key='t.id'
@@ -18,6 +21,10 @@
                 v-text='t.label'
             />
         </select></label>
+        <SimtakIcons
+            v-model='unit.icon'
+            :usual='lookOf({ ...ownLook(unit), icon: "" })'
+        />
         <label><span>Side</span><select v-model='unit.side'>
             <option
                 v-for='(name, id) in SIDES'
@@ -206,6 +213,10 @@
             maxlength='60'
             autocomplete='off'
         ></label>
+        <SimtakIcons
+            v-model='area.icon'
+            :usual='lookOf({ ...ownLook(undefined, area), icon: "" })'
+        />
         <label><span>Appears at</span><SimtakTime v-model='area.t' /></label>
         <label><span>Gone at</span><SimtakTime
             v-model='area.until'
@@ -357,8 +368,10 @@
 import { computed, onMounted, useTemplateRef } from 'vue';
 import { IconX } from '@tabler/icons-vue';
 import SimtakAlerts from './SimtakAlerts.vue';
+import SimtakIcons from './SimtakIcons.vue';
 import SimtakTime from './SimtakTime.vue';
-import { AREA_NAMES, addOrder, arrives, ask, build, needsPlace, take, toggle, typeOf } from './build.ts';
+import { AREA_NAMES, addOrder, arrives, ask, build, needsPlace, ownLook, take, toggle, typeOf } from './build.ts';
+import { lookOf } from './layers.ts';
 import type { Order } from './build.ts';
 import { clock, state } from './store.ts';
 

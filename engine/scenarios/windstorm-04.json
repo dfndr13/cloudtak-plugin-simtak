@@ -22,7 +22,7 @@
   {"t": 3100, "action": "altitude", "uid": "FIRE-UAS-1", "alt": 300},
   {"t": 5000, "action": "message", "from": "Engine 4", "text": "Engine 4 — fire expanding toward homes. Estimate twenty minutes to structure impact."},
   {"t": 15000, "action": "message", "from": "Air Coordinator", "text": "All units, evacuation ordered. Air 1 maintain overwatch, Fire UAS 1 track the far perimeter."},
-  {"t": 30000, "action": "fault", "id": "residential-fire", "lat": 1.00097, "lon": 1.000642, "label": "HOUSE FIRES"},
+  {"t": 30000, "action": "fault", "id": "residential-fire", "lat": 1.00097, "lon": 1.000642, "label": "HOUSE FIRES", "icon": "fire"},
   {"t": 45000, "action": "message", "from": "Air Coordinator", "text": "All units copy — residential impact confirmed. Stand by for new assignments."},
   {"t": 82832, "action": "mode", "uid": "FIRE-UAS-1", "mode": "orbit", "params": {"lat": 1.00397, "lon": 1.001421, "orbitCenter": [1.00397, 1.001421], "orbitRadius": 800, "orbitAngle": 0}},
   {"t": 300000, "action": "end"}

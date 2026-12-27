@@ -18,7 +18,7 @@ import { applyEdits, EditError, isDrone, renameScenes, timelineOf } from './time
 import type { Action, AlertKind, Edit, Timeline } from './timeline.js';
 
 export type Unit = {
-    uid: string; callsign: string; type: string; label: string; affiliation: string; color: string; glyph: string; sidc: string;
+    uid: string; callsign: string; type: string; label: string; affiliation: string; color: string; glyph: string; sidc: string; /** Its picture, by its name in icons.ts */ icon: string;
     /** What TAK calls it, like a-f-A-M-H */
     cot: string;
     lat: number; lon: number; air: boolean; alt: number;
@@ -39,7 +39,7 @@ export type Order =
     | { kind: 'restore' };
 type Answer = { id: string; note: string; error: string };
 export type Alert = { unit: string; name: string; kind: string; from: number; to: number; now: boolean };
-export type Hazard = { id: string; kind: string; label: string; lat: number; lon: number; color: string; ring: number[][] };
+export type Hazard = { id: string; kind: string; label: string; lat: number; lon: number; color: string; /** The picture chosen for it */ icon: string; ring: number[][] };
 export type Line = { id: string; label: string; color: string; from: number[]; to: number[] };
 /** One thing moved before the start, in metres before the scenario is turned */
 export type Move = { item: number; east: number; north: number; alone?: boolean };

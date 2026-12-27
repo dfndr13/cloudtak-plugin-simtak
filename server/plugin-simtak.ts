@@ -27,6 +27,7 @@ import Auth from '../../common/auth.js';
 import TAKServerControl from '../../common/control/takserver.js';
 import type ConfigStateless from '../config.js';
 import { SCENARIOS, TYPES, VERSION } from '../lib/simtak/bundle.js';
+import { ICONS, MARKS } from '../lib/simtak/icons.js';
 import { Exercises, ExerciseError, edited, told } from '../lib/simtak/exercises.js';
 import type { Channel, Order } from '../lib/simtak/exercises.js';
 import { isTraining } from '../lib/simtak/live.js';
@@ -90,12 +91,15 @@ const PlannedAlertsJson = Type.Array(Type.Object({
     to: Type.Union([Type.Null(), Type.Integer({ minimum: 0 })]),
 }), { maxItems: 20, description: 'When it presses its emergency button or loses link, and when that ends, in milliseconds from the start' });
 
+const IconJson = Type.Optional(Type.String({ maxLength: 40, description: 'One of the icons of the scenarios route; empty for the usual one' }));
+
 const EditsJson = Type.Array(Type.Object({
     item: Type.Integer({ minimum: 0 }),
     callsign: Type.String({ minLength: 1, maxLength: 100 }),
     type: Type.String({ maxLength: 50 }),
     heights: Type.Array(Type.Number({ minimum: 0, maximum: 60000 }), { maxItems: 100 }),
     alerts: Type.Optional(PlannedAlertsJson),
+    icon: IconJson,
 }), { maxItems: 200, default: [], description: 'Units with another name, type or heights in feet (at the start, then one for each order to climb or descend), and other things on the map with another name (type empty, no heights)' });
 
 const DetailJson = Type.Object({
@@ -109,6 +113,9 @@ const DetailJson = Type.Object({
         east: Type.Number(),
         north: Type.Number(),
         radius: Type.Number(),
+        type: Type.String(),
+        side: Type.String(),
+        icon: Type.String(),
     })),
     timeline: TimelineJson,
     units: Type.Array(Type.Object({
@@ -117,6 +124,7 @@ const DetailJson = Type.Object({
         type: Type.String(),
         heights: Type.Array(Type.Array(Type.Number())),
         alerts: PlannedAlertsJson,
+        icon: Type.String(),
     })),
 });
 
@@ -157,6 +165,7 @@ const OwnJson = Type.Object({
             points: Type.Optional(Type.Array(Point, { minItems: 2, maxItems: 100 })),
         }), { maxItems: 30 }),
         alerts: PlannedAlertsJson,
+        icon: IconJson,
     }), { maxItems: 60 }),
     areas: Type.Array(Type.Object({
         id: Type.String({ minLength: 1, maxLength: 60 }),
@@ -170,6 +179,7 @@ const OwnJson = Type.Object({
         grown: Metres,
         growMs: Time,
         urgent: Type.Boolean(),
+        icon: IconJson,
     }), { maxItems: 60 }),
     lines: Type.Array(Type.Object({
         id: Type.String({ maxLength: 60 }),
@@ -246,6 +256,7 @@ const ExerciseStateJson = Type.Object({
             color: Type.String(),
             glyph: Type.String(),
             sidc: Type.String(),
+            icon: Type.String({ description: 'Its picture, one of the icons of the scenarios route' }),
             cot: Type.String({ description: 'The CoT type' }),
             lat: Type.Number(),
             lon: Type.Number(),
@@ -266,6 +277,7 @@ const ExerciseStateJson = Type.Object({
             lat: Type.Number(),
             lon: Type.Number(),
             color: Type.String(),
+            icon: Type.String(),
             ring: Type.Array(Type.Array(Type.Number())),
         })),
         lines: Type.Array(Type.Object({
@@ -322,7 +334,9 @@ export default async function router(schema: Schema, config: ConfigStateless) {
         description: 'Ready-made training scenarios',
         res: Type.Object({
             version: Type.String(),
-            types: Type.Array(Type.Object({ id: Type.String(), label: Type.String(), air: Type.Boolean(), fixed: Type.Boolean(), speed: Type.Number(), alt: Type.Number() })),
+            types: Type.Array(Type.Object({ id: Type.String(), label: Type.String(), air: Type.Boolean(), fixed: Type.Boolean(), speed: Type.Number(), alt: Type.Number(), icon: Type.String(), sidc: Type.String(), color: Type.String() })),
+            icons: Type.Array(Type.Object({ id: Type.String(), label: Type.String(), path: Type.String(), whole: Type.Boolean({ description: 'Has colors of its own' }) })),
+            marks: Type.Record(Type.String(), Type.String(), { description: 'The icon of what is not a unit' }),
             items: Type.Array(Type.Object(ScenarioJson)),
         }),
     }, async (req, res) => {
@@ -330,7 +344,9 @@ export default async function router(schema: Schema, config: ConfigStateless) {
             await Auth.as_user(config, req);
             res.json({
                 version: VERSION,
-                types: Object.entries(TYPES).map(([id, type]) => ({ id, label: type.label, air: type.air, fixed: type.fixed ?? false, speed: type.speed, alt: type.alt })),
+                types: Object.entries(TYPES).map(([id, type]) => ({ id, label: type.label, air: type.air, fixed: type.fixed ?? false, speed: type.speed, alt: type.alt, icon: type.icon, sidc: type.sidc, color: type.color })),
+                icons: Object.entries(ICONS).map(([id, i]) => ({ id, label: i.label, path: i.path, whole: i.whole ?? false })),
+                marks: MARKS,
                 items: SCENARIOS.map((s) => ({ id: s.id, title: s.title, group: s.group, about: s.about, duration: s.duration, units: s.units, scenes: s.timeline.scenes.length, ...(s.place ? { place: s.place } : {}) })),
             });
         } catch (err) {

@@ -3,6 +3,7 @@
 //   node scripts/build.mjs           write it
 //   node scripts/build.mjs --check   fail if it is out of date
 import fs from 'node:fs';
+import { ICONS } from '../server/icons.ts';
 import { previewOf, timelineOf } from '../server/timeline.ts';
 
 const root = new URL('../', import.meta.url);
@@ -27,13 +28,14 @@ const TYPES = Object.fromEntries(Object.entries(TYPE_META).map(([id, m]) => {
   const air = m.dim === 'air';
   // Those the engine has no speed for: a light plane, a person on foot, a vehicle in town
   const knots = KTS[id] ?? (air ? 120 : ['infantry', 'person', 'animal'].includes(id) ? 3 : id === 'rider' ? 7 : 35);
-  return [id, { label: m.label, air, ...(m.modes.includes('drive') || air ? {} : { fixed: true }), speed: Math.round(knots * 0.514444 * 10) / 10, alt: air ? m.defaultAlt : 0 }];
+  return [id, { label: m.label, air, ...(m.modes.includes('drive') || air ? {} : { fixed: true }), speed: Math.round(knots * 0.514444 * 10) / 10, alt: air ? m.defaultAlt : 0, icon: m.icon ?? '', sidc: m.sidc ?? '', color: m.glyph?.c ?? '' }];
 }));
 
 const scenarios = fs.readdirSync(new URL('engine/scenarios/', root)).filter((f) => f.endsWith('.json')).sort().map((f) => {
   const s = JSON.parse(read(`engine/scenarios/${f}`));
   const preview = previewOf(s.actions, s.origin);
   const duration = Math.max(...s.actions.map((a) => a.t));
+  for (const a of s.actions) if (a.icon && !Object.hasOwn(ICONS, a.icon)) throw new Error(`${f}: no icon is called ${a.icon}`);
   const scenes = s.scenes ?? [], known = new Set(s.actions.flatMap((a) => (a.action === 'spawn' ? [a.uid] : ['fire', 'flood', 'zone', 'fault'].includes(a.action) ? [a.id] : [])));
   for (const c of scenes) {
     const lost = c.focus.find((x) => !known.has(x));

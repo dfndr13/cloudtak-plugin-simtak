@@ -5,7 +5,7 @@
   {"t": 0, "action": "spawn", "uid": "UTILITY-UAS-1", "type": "uas_rotary", "affiliation": "friend", "callsign": "Utility UAS 1", "alt": 250, "lat": 0.943069, "lon": 0.990257},
   {"t": 0, "action": "spawn", "uid": "ENGINE-4", "type": "fire_engine", "affiliation": "friend", "callsign": "Engine 4", "alt": 0, "lat": 0.99967, "lon": 0.999785},
   {"t": 0, "action": "fault", "id": "downed-hv-line", "lat": 0.943069, "lon": 0.990257, "label": "ARCING — SUBSTATION"},
-  {"t": 0, "action": "fault", "id": "residential-fire", "lat": 1.00097, "lon": 1.000642, "label": "HOUSE FIRES"},
+  {"t": 0, "action": "fault", "id": "residential-fire", "lat": 1.00097, "lon": 1.000642, "label": "HOUSE FIRES", "icon": "fire"},
   {"t": 0, "action": "zone", "id": "evacuation-zone", "lat": 1.00197, "lon": 1.000252, "label": "EVACUATION ZONE", "startRadius": 1609, "endRadius": 1609, "growMs": 1},
   {"t": 0, "action": "mode", "uid": "AIR-1", "mode": "orbit", "params": {"lat": 0.99797, "lon": 1.002589, "orbitCenter": [0.99797, 1.002589], "orbitRadius": 1200, "orbitAngle": 0}},
   {"t": 0, "action": "mode", "uid": "FIRE-UAS-1", "mode": "orbit", "params": {"lat": 1.00397, "lon": 1.001421, "orbitCenter": [1.00397, 1.001421], "orbitRadius": 800, "orbitAngle": 0}},

@@ -16,8 +16,8 @@ export type Order = {
     /** Fly this heading in degrees until the next order, turning left, right or the shortest way */
     heading?: number; turn?: 'left' | 'right';
 };
-export type OwnUnit = { callsign: string; type: string; side: string; lat: number; lon: number; alt: number; t: number; orders: Order[]; alerts: PlannedAlert[] };
-export type OwnArea = { id: string; kind: string; label: string; lat: number; lon: number; t: number; until: number | null; radius: number; grown: number; growMs: number; urgent: boolean };
+export type OwnUnit = { callsign: string; type: string; side: string; lat: number; lon: number; alt: number; t: number; orders: Order[]; alerts: PlannedAlert[]; /** Empty or left out is the usual one */ icon?: string };
+export type OwnArea = { id: string; kind: string; label: string; lat: number; lon: number; t: number; until: number | null; radius: number; grown: number; growMs: number; urgent: boolean; icon?: string };
 export type OwnMessage = { t: number; from: string; text: string; urgent: boolean };
 export type Own = { title: string; duration: number; units: OwnUnit[]; areas: OwnArea[]; messages: OwnMessage[]; lines: Array<{ id: string; t: number; from: number[]; to: number[]; label: string; color: string; dashed: boolean; until: number | null }>;
     /** Scenarios from before 0.12.0 have none. A unit to look at is U1 for the first one, anything else is its id */
@@ -327,6 +327,9 @@ type Spot = Place & { label: string; color: string; open: string; order?: Order;
 /** Everything that can be grabbed, in the order of their numbers on the map */
 let spots: Spot[] = [];
 
+/** What a unit or marker of one's own looks like */
+export const ownLook = (u?: OwnUnit, a?: OwnArea) => ({ kind: u ? 'unit' : a?.kind ?? '', type: u?.type ?? '', side: u?.side ?? '', icon: u?.icon ?? a?.icon ?? '' });
+
 function paint(layers: SimtakLayers): void {
     const own = build.own;
     if (!own) return;
@@ -347,7 +350,9 @@ function paint(layers: SimtakLayers): void {
         });
         if (way.length > 1) lines.push({ points: way, color: mine ? '#ffffff' : COLORS.unit });
     });
-    layers.draft(spots.map((s, item) => ({ ...s, item, moving: s.open === build.open && !s.order })), rings, lines);
+    layers.draft(spots.map((s, item) => ({
+        lat: s.lat, lon: s.lon, label: s.label, color: s.color, item, ...(s.order ? {} : { look: ownLook(s.unit, s.area) }), moving: s.open === build.open && !s.order,
+    })), rings, lines);
 }
 export const orderName = (o: Order) => ({ go: 'Fly here', drive: 'Drive here', circle: 'Circle', search: 'Search', patrol: 'There and back', height: 'Height', stay: 'Stay', side: 'Change side', leave: 'Leave' }[o.do] ?? o.do);
 

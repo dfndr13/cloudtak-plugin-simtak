@@ -9,7 +9,7 @@ import type { Place } from './layers.ts';
 
 export type Scenario = { id: string; title: string; group: string; about: string; duration: number; units: number; scenes: number; /** The real place it is about */ place?: Place & { name: string } };
 export type Spot = { name: string; what: string; metres: number; lat: number; lon: number };
-export type PreviewItem = { item: number; thing: string; kind: string; label: string; east: number; north: number; radius: number };
+export type PreviewItem = { item: number; thing: string; kind: string; label: string; east: number; north: number; radius: number; type: string; side: string; /** The picture chosen for it */ icon: string };
 /** A part of the story, until the next one. `focus`: units by name and other things by id; empty is everything */
 export type Scene = { t: number; title: string; note: string; focus: string[] };
 export type Timeline = {
@@ -20,7 +20,7 @@ export type Timeline = {
 };
 export type Sheet = { title: string; about: string; duration: number; timeline: Timeline };
 export type Unit = {
-    uid: string; callsign: string; type: string; label: string; affiliation: string; color: string; glyph: string; sidc: string;
+    uid: string; callsign: string; type: string; label: string; affiliation: string; color: string; glyph: string; sidc: string; icon: string;
     lat: number; lon: number; air: boolean; alt: number; altTarget: number | null; moving: boolean; course: number; speed: number; alert: string;
     /** Lost link or contact: what it was told to do (home, hold, silent), and what it does now */
     link: { behavior: string; phase: string; drone: boolean } | null;
@@ -47,7 +47,7 @@ export function linkText(u: Unit): string {
 }
 export type Limits = { distance: number; height: number };
 export type Conflict = { a: string; b: string; names: string[]; from: number; to: number; now: boolean; distance: number; height: number; closest: number };
-export type Hazard = { id: string; kind: string; label: string; lat: number; lon: number; color: string; ring: number[][] };
+export type Hazard = { id: string; kind: string; label: string; lat: number; lon: number; color: string; icon: string; ring: number[][] };
 export type Line = { id: string; label: string; color: string; from: number[]; to: number[] };
 export type Exercise = {
     /** The channel it is sent to, or nothing in a dry run */
@@ -63,9 +63,10 @@ export type Exercise = {
     comms: Array<{ from: string; text: string; kind: string; t: number }>;
 };
 /** A unit that can be changed: [time, feet] at the start, then at every order to climb or descend */
-export type UnitPlan = { item: number; callsign: string; type: string; heights: number[][]; alerts: PlannedAlert[] };
-export type Edit = { item: number; callsign: string; type: string; heights: number[]; alerts?: PlannedAlert[] };
-export type UnitType = { id: string; label: string; air: boolean; fixed: boolean; speed: number; alt: number };
+export type UnitPlan = { item: number; callsign: string; type: string; heights: number[][]; alerts: PlannedAlert[]; icon: string };
+export type Edit = { item: number; callsign: string; type: string; heights: number[]; alerts?: PlannedAlert[]; /** Empty is the usual one */ icon?: string };
+export type UnitType = { id: string; label: string; air: boolean; fixed: boolean; speed: number; alt: number; icon: string; sidc: string; color: string };
+export type Icon = { id: string; label: string; path: string; whole: boolean };
 export type Detail = { origin: number[]; duration: number; preview: PreviewItem[]; timeline: Timeline; units: UnitPlan[] };
 type Answer = { exercise: Exercise | null };
 
@@ -81,6 +82,9 @@ export const state = reactive({
     own: null as Own | null,
     preview: [] as PreviewItem[],
     types: [] as UnitType[],
+    icons: [] as Icon[],
+    /** The picture of what is not a unit, by its kind */
+    marks: {} as Record<string, string>,
     /** The units of the picked scenario as written, and what was changed */
     units: [] as UnitPlan[],
     edits: {} as Record<number, Edit>,
@@ -186,6 +190,8 @@ function draw(): void {
 function show(exercise: Exercise | null): void {
     state.exercise = exercise;
     if (exercise) state.limits = exercise.limits;
+    // The pictures are in it, also when the panel was not opened yet
+    if (exercise) void loadScenarios();
     if (exercise && state.timelineOf !== exercise.id) void loadTimeline(exercise.id);
     draw();
     if (exercise) followScene(); else shownScene = '';
@@ -269,16 +275,20 @@ async function poll(): Promise<void> {
     }
 }
 
+let listing = false;
 export async function loadScenarios(): Promise<void> {
-    if (state.scenarios.length) return;
+    if (state.scenarios.length || listing) return;
+    listing = true;
     try {
-        const list = await call<{ version: string; types: UnitType[]; items: Scenario[] }>('scenarios');
+        const list = await call<{ version: string; types: UnitType[]; icons: Icon[]; marks: Record<string, string>; items: Scenario[] }>('scenarios');
         state.types = list.types;
+        state.icons = list.icons;
+        state.marks = list.marks;
         state.version = list.version;
         state.scenarios = list.items;
     } catch (err) {
         state.error = text(err);
-    }
+    } finally { listing = false; }
 }
 
 export async function pick(id: string): Promise<void> {
@@ -417,7 +427,7 @@ export function closeSheet(): void { state.sheet = null; }
 
 /** Everything in the scenario, where it has been moved to */
 export function placedItems(): PreviewItem[] {
-    return state.preview.map((i) => ({ ...i, label: state.edits[i.item]?.callsign ?? i.label, east: i.east + (state.moves[i.item]?.east ?? 0), north: i.north + (state.moves[i.item]?.north ?? 0) }));
+    return state.preview.map((i) => ({ ...i, label: state.edits[i.item]?.callsign ?? i.label, type: state.edits[i.item]?.type || i.type, icon: state.edits[i.item]?.icon ?? i.icon, east: i.east + (state.moves[i.item]?.east ?? 0), north: i.north + (state.moves[i.item]?.north ?? 0) }));
 }
 
 /** The furthest a thing may be from where the scenario has it, in metres; the server has the same limit */
@@ -650,14 +660,14 @@ export async function findSpots(): Promise<void> {
     }
 }
 
-/** Give something on the map that is not a unit another name */
-export function rename(item: number, name: string): string {
+/** Give something on the map that is not a unit another name or picture */
+export function rename(item: number, name: string, icon = ''): string {
     const was = state.preview.find((i) => i.item === item);
     if (!was) return '';
     const callsign = name.trim().replace(/\s+/g, ' ');
     if (!callsign) return 'It needs a name.';
     const rest = Object.fromEntries(Object.entries(state.edits).filter(([k]) => Number(k) !== item));
-    state.edits = callsign === was.label ? rest : { ...rest, [item]: { item, callsign, type: '', heights: [] } };
+    state.edits = callsign === was.label && icon === was.icon ? rest : { ...rest, [item]: { item, callsign, type: '', heights: [], icon } };
     draw();
     return '';
 }
@@ -675,7 +685,7 @@ export function editUnit(edit: Edit): string {
     if (!alerts.every((a, i) => a.from > plan.heights[0][0] && last(a, i, alerts))) return `An alert has to start after ${clock(plan.heights[0][0])}, end after it starts, and not be on at the same time as another one.`;
     if (!edit.heights.every((h) => typeof h === 'number' && h >= 0 && h <= 60_000)) return 'Heights go from 0 to 60,000 ft.';
     const before = state.edits[edit.item]?.type ?? plan.type;
-    const same = callsign === plan.callsign && edit.type === plan.type && edit.heights.every((h, i) => h === plan.heights[i][1]) && JSON.stringify(alerts) === JSON.stringify(plan.alerts);
+    const same = callsign === plan.callsign && edit.type === plan.type && (edit.icon ?? plan.icon) === plan.icon && edit.heights.every((h, i) => h === plan.heights[i][1]) && JSON.stringify(alerts) === JSON.stringify(plan.alerts);
     const rest = Object.fromEntries(Object.entries(state.edits).filter(([k]) => Number(k) !== edit.item));
     state.edits = same ? rest : { ...rest, [edit.item]: { ...edit, callsign, alerts } };
     // Another type needs another place to start from

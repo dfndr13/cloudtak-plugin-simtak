@@ -64,7 +64,7 @@ function report() {
     const meta = sim.TYPE_META[u.type] || {}, aff = sim.affOf(u);
     return {
       uid: u.uid, callsign: String(u.callsign || u.uid), type: u.type, label: meta.label || u.type,
-      cot: sim.cotForUnit(u), affiliation: aff.label, color: (meta.glyph && meta.glyph.c) || aff.color, glyph: (meta.glyph && meta.glyph.t) || '',
+      cot: sim.cotForUnit(u), affiliation: aff.label, color: (meta.glyph && meta.glyph.c) || aff.color, glyph: (meta.glyph && meta.glyph.t) || '', icon: u.icon || meta.icon || '',
       sidc: meta.sidc ? meta.sidc.slice(0, 3) + aff.sid + meta.sidc.slice(4) : '',
       lat: u.lat, lon: u.lon, air: meta.dim === 'air', alt: Math.round(u.alt || 0), altTarget: u.altTarget == null ? null : Math.round(u.altTarget), moving: Boolean(u.track),
       alert: u.alert || '',
@@ -79,10 +79,10 @@ function report() {
       const r = h.radius || h.startRadius, M = 111320;
       const ring = h.kind === 'flood' ? sim.floodRing(h.lat, h.lon, r, h.seed)
         : Array.from({ length: 36 }, (_, i) => { const a = i / 18 * Math.PI; return [h.lat + r * Math.cos(a) / M, h.lon + r * Math.sin(a) / (M * Math.cos(h.lat * Math.PI / 180))]; });
-      return { id: `area-${h.id}`, kind: h.kind, label: String(h.label || sim.HAZARD_META[h.kind].word), lat: h.lat, lon: h.lon, color: isColor(h.color) ? h.color : sim.HAZARD_META[h.kind].color, ring };
+      return { id: `area-${h.id}`, kind: h.kind, label: String(h.label || sim.HAZARD_META[h.kind].word), lat: h.lat, lon: h.lon, color: isColor(h.color) ? h.color : sim.HAZARD_META[h.kind].color, icon: h.icon || '', ring };
     }),
     ...Object.values(sim.faults).filter(placed).map((h) => (
-      { id: `point-${h.id}`, kind: 'incident', label: String(h.label || 'Incident'), lat: h.lat, lon: h.lon, color: h.kind === 'life-safety' ? '#ff3b3b' : sim.HAZARD_META.fault.color, ring: [] })),
+      { id: `point-${h.id}`, kind: 'incident', label: String(h.label || 'Incident'), lat: h.lat, lon: h.lon, color: h.kind === 'life-safety' ? '#ff3b3b' : sim.HAZARD_META.fault.color, icon: h.icon || '', ring: [] })),
   ];
   const lines = Object.entries(sim.lines).filter(([, l]) => Array.isArray(l.from) && Array.isArray(l.to)).map(([id, l]) => (
     { id, label: String(l.label || ''), color: isColor(l.color) ? l.color : '#ffd23f', from: l.from, to: l.to }));

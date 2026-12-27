@@ -30,7 +30,7 @@
   {"t": 6300, "action": "mode", "uid": "FIRE-UAS-1", "mode": "inbound", "params": {"lat": 0.896361, "lon": 1.046855, "inboundStart": [0.896361, 1.046855], "inboundEnd": [1.000072, 0.99849], "inboundT": 0, "inboundSpeed": 16}},
   {"t": 6500, "action": "altitude", "uid": "FIRE-UAS-1", "alt": 350},
   {"t": 12000, "action": "message", "kind": "radio", "from": "Air Coordinator", "text": "Fire UAS 1 airborne, proceeding to the flood zone."},
-  {"t": 14000, "action": "fault", "id": "sector-charlie-rescue", "kind": "life-safety", "lat": 0.9805, "lon": 1.023451, "label": "PRIORITY RESCUE — SECTOR CHARLIE"},
+  {"t": 14000, "action": "fault", "id": "sector-charlie-rescue", "kind": "life-safety", "lat": 0.9805, "lon": 1.023451, "label": "PRIORITY RESCUE — SECTOR CHARLIE", "icon": "injured"},
   {"t": 14500, "action": "line", "id": "d-route", "from": [0.972595, 1.135493], "to": [0.9805, 1.023451], "dashed": true, "label": "Rescue Helo 1 — projected route"},
   {"t": 16000, "action": "message", "kind": "alert", "from": "Air Coordinator", "text": "Rescue Helo 1's projected route to Sector Charlie crosses active UAS airspace near the incident core."},
   {"t": 16200, "action": "line", "id": "d-route", "from": [0.972595, 1.135493], "to": [0.9805, 1.023451], "color": "#ffd21a", "dashed": true, "label": "CONFLICT — Rescue Helo 1 / UAS operations"},

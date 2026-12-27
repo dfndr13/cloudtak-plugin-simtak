@@ -26,6 +26,7 @@ The look of SimTAK (the panel, the step-by-step setup and the timeline) is adapt
 - **Place and turn**: click the map where it should happen and turn it to fit the ground.
 - **Move anything**: drag a flood to the river, or press **Just go with it** and play.
 - **Staging spots**: finds airports, helipads, parking lots and stations for units to start from, and real water for floods.
+- **Icons**: sheep, camels, fire trucks, police badges and more, each in the color of its unit. Choose another one for anything on the map.
 - **Edit**: rename anything on the map, and change the type and heights of any aircraft. Messages use the new names of units.
 - **Heights**: in the unit list, on the map and as a chart of what is flown and planned.
 - **Too-close warnings**: two aircraft near each other turn red. You set the limits.
@@ -79,7 +80,7 @@ The exercise runs on the server, so closing the panel or reloading the page does
 2. Switch the channel on in CloudTAK.
 3. In the last step, under **Who sees it**, press **A training channel**, pick it, type its name to confirm, and press **Play**.
 
-Everyone in the channel sees the units, fires, floods, restricted areas and incidents. Names start with **EX** and the remarks say **EXERCISE, not real**. The panel and the bar show a red **LIVE** badge.
+Everyone in the channel sees the units, fires, floods, restricted areas and incidents. Units and markers go out with their icon and color; an app that does not have that icon set shows its own symbol for the type. Names start with **EX** and the remarks say **EXERCISE, not real**. The panel and the bar show a red **LIVE** badge.
 
 > **New in 0.11.0, please test with care.** Sending has been tested against a stand-in TAK Server, not a real one yet. For your first live run:
 >
@@ -168,7 +169,7 @@ To plan a lost link, press **Edit** on a unit in the Adjust step (or open it in 
 
 - **Add** a unit, fire, flood, restricted area or incident, then click the map where it goes. Drag it to move it.
 - The list shows each unit's height, with every climb and descent, its speed and its planned alerts, highest aircraft first.
-- Press something in the list, or on the map, to change it: its name, when it appears, and for fires and floods how big they get and how fast.
+- Press something in the list, or on the map, to change it: its name, its icon, when it appears, and for fires and floods how big they get and how fast.
 - **Orders** tell a unit what to do and when. Aircraft can fly to a place, circle, search an area, go back and forth, fly a heading, and climb or descend. Vehicles, people and animals go by road, or straight there, and can go back and forth like a guard on a round. Any unit can stop, change side or leave the map. For a flight the panel says about when it gets there.
 - **Messages** have a time, who says it, and what is said.
 - **Save and play** takes you to the Adjust step with everything where you put it. **Save** only keeps it.
@@ -185,7 +186,7 @@ A scenario can have 60 units, 60 other things on the map, 200 messages and 40 sc
 
 ![Making a scenario](docs/build.png)
 
-### Change names, types and heights
+### Change names, types, icons and heights
 
 ![Giving a marker another name](docs/rename.png)
 
@@ -195,6 +196,7 @@ A scenario can have 60 units, 60 other things on the map, 200 messages and 40 sc
 
 - **Name**: also in the messages and labels on the map. Every unit needs its own name.
 - **Type**: an aircraft can become any other aircraft, a vehicle any other vehicle. It then moves at the normal speed of that type, so it may arrive earlier or later than the messages say.
+- **Icon**: press **Change** and pick one of 57. **The usual one** goes back to the icon of its type. Fires, floods, areas and incidents have an icon to choose too.
 - **Heights** of an aircraft: where it starts, and where each order to climb or descend takes it. Give aircraft that stay on the ground a height to have them in the air from the start.
 
 Messages that say a height or a kind of aircraft ("at two-five-zero", "the helicopter") are not rewritten. The changes are for this exercise only: they stay after Stop, and go when you pick another scenario or reload the page.

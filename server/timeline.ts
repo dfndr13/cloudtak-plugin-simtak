@@ -2,10 +2,13 @@
  * What happens when in a scenario, and the changes a trainer makes to its units. Also
  * used by scripts/build.mjs, so it only uses TypeScript that Node itself can leave out.
  */
-export type Types = Record<string, { label: string; air: boolean; /** A building */ fixed?: boolean; /** Normal speed in metres a second */ speed: number; /** A usual height in feet */ alt: number }>;
+export type Types = Record<string, { label: string; air: boolean; /** A building */ fixed?: boolean; /** Normal speed in metres a second */ speed: number; /** A usual height in feet */ alt: number;
+    /** Its picture, or its military symbol for a friend, and its color if that does not follow its side */ icon: string; sidc: string; color: string }>;
 export type Action = {
     /** behavior: what a drone does when it loses link */
     behavior?: string;
+    /** The picture chosen for it, by its name in icons.ts */
+    icon?: string;
     t: number; action: string; uid?: string; callsign?: string; type?: string; alt?: number; mode?: string;
     lat?: number; lon?: number; label?: string; /** Who says it, or where a line starts */ from?: string | number[]; text?: string; state?: string; kind?: string; affiliation?: string;
     id?: string; startRadius?: number; endRadius?: number; growMs?: number; durationMs?: number; color?: string; dashed?: boolean; to?: number[]; params?: Record<string, unknown>;
@@ -24,7 +27,7 @@ export type Timeline = {
     scenes: Scene[];
 };
 /** A unit that can be changed. `heights` are its [time, feet]: at the start, then every order to climb or descend */
-export type UnitPlan = { item: number; callsign: string; type: string; heights: number[][]; alerts: PlannedAlert[] };
+export type UnitPlan = { item: number; callsign: string; type: string; heights: number[][]; alerts: PlannedAlert[]; /** The picture chosen for it, or nothing for the one of its type */ icon: string };
 /** An emergency button pressed at `from` and let go at `to`, or never */
 export type PlannedAlert = { kind: AlertKind; from: number; to: number | null };
 export type AlertKind = '911' | 'bell' | 'contact' | LinkKind;
@@ -35,7 +38,7 @@ export const isLink = (kind: string): boolean => LINK_KINDS.includes(kind);
 /** Only drones can fly home on their own */
 export const isDrone = (type: string): boolean => type.startsWith('uas_');
 /** Changes to the unit at this place in the list. `heights` in feet, one for each in its UnitPlan. Anything else on the map only gets another name: the rest is ignored */
-export type Edit = { item: number; callsign: string; type: string; heights: number[]; /** Instead of those in the scenario */ alerts?: PlannedAlert[] };
+export type Edit = { item: number; callsign: string; type: string; heights: number[]; /** Instead of those in the scenario */ alerts?: PlannedAlert[]; /** Empty is the one of its type. Left out: as it was, unless it became another type */ icon?: string };
 
 export const MAX_HEIGHT = 60_000;
 export const MAX_NAME = 30;
@@ -52,7 +55,7 @@ export function unitPlans(actions: Action[]): UnitPlan[] {
     return actions.flatMap((a, item) => (a.action === 'spawn' ? [{
         item, callsign: String(a.callsign || a.uid), type: String(a.type),
         heights: [[a.t, a.alt || 0], ...heightOrders(actions, a.uid).map((o) => [o.a.t, o.a.alt || 0])],
-        alerts: alertsOf(actions, a.uid),
+        alerts: alertsOf(actions, a.uid), icon: a.icon ?? '',
     }] : []));
 }
 
@@ -106,6 +109,7 @@ export function applyEdits(actions: Action[], edits: Edit[], types: Types): Acti
             const label = e.callsign.trim().replace(/\s+/g, ' ');
             if (!label || label.length > MAX_LABEL) throw new EditError(`A name on the map needs 1 to ${String(MAX_LABEL)} characters.`);
             labels.set(e.item, label);
+            if (e.icon !== undefined) out[e.item].icon = e.icon || undefined;
             continue;
         }
         const plan = plans.find((p) => p.item === e.item);
@@ -118,6 +122,8 @@ export function applyEdits(actions: Action[], edits: Edit[], types: Types): Acti
         const unit = out[e.item];
         unit.callsign = name;
         unit.type = e.type;
+        if (e.icon !== undefined) unit.icon = e.icon || undefined;
+        else if (e.type !== plan.type) delete unit.icon;
         if (name !== plan.callsign) names.set(plan.callsign, name);
         if (now.air) {
             unit.alt = e.heights[0];
@@ -205,7 +211,7 @@ export function timelineOf(actions: Action[], types: Types, climb: number, scene
 }
 
 /** Where things start, in metres east and north of the middle */
-export type PreviewItem = { item: number; thing: string; kind: string; label: string; east: number; north: number; radius: number };
+export type PreviewItem = { item: number; thing: string; kind: string; label: string; east: number; north: number; radius: number; /** Of a unit */ type: string; side: string; /** The picture chosen for it */ icon: string };
 
 export function previewOf(actions: Action[], origin: number[]): PreviewItem[] {
     const M = 111320, wrap = (lon: number) => ((lon + 180) % 360 + 360) % 360 - 180;
@@ -221,6 +227,7 @@ export function previewOf(actions: Action[], origin: number[]): PreviewItem[] {
             east: Math.round(wrap(lon - origin[1]) * M * Math.cos(origin[0] * Math.PI / 180)),
             north: Math.round((lat - origin[0]) * M),
             radius: Math.round(a.endRadius || a.startRadius || 0),
+            type: a.action === 'spawn' ? String(a.type) : '', side: a.action === 'spawn' ? a.affiliation ?? 'friend' : '', icon: a.icon ?? '',
         }];
     });
 }

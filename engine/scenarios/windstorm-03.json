@@ -32,7 +32,7 @@
   {"t": 33000, "action": "message", "from": "Air Coordinator", "text": "Copy sparks. Engine 4, respond for a vegetation fire at that location."},
   {"t": 35000, "action": "message", "from": "Engine 4", "text": "Engine 4 copies, responding."},
   {"t": 36000, "action": "mode", "uid": "ENGINE-4", "mode": "drive", "params": {"driveTo": [0.99967, 0.999785]}},
-  {"t": 46000, "action": "fault", "id": "smoke", "lat": 1.0, "lon": 1.0, "label": "SMOKE"},
+  {"t": 46000, "action": "fault", "id": "smoke", "lat": 1.0, "lon": 1.0, "label": "SMOKE", "icon": "fire"},
   {"t": 47000, "action": "message", "from": "Air 1", "text": "Air 1 — smoke showing now, same spot, under the line."},
   {"t": 49000, "action": "message", "from": "Air Coordinator", "text": "All units copy smoke. EMS UAS 1, keep your recon pattern clear of the smoke column."},
   {"t": 51000, "action": "message", "from": "EMS UAS 1", "text": "EMS UAS 1 copies — holding clear of the column."},

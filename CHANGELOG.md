@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+- **Icons instead of dots.** People, animals, riders and emergency vehicles are shown with a picture: a sheep, a camel, a fire truck, a police badge. Fires, incidents and other markers have one too. You see them while you put a scenario on the map, while it plays and in the lists.
+- **Choose an icon** for any unit or marker, in the **Adjust** step and in **Custom** scenarios. There are 57 to choose from. Something that becomes another type gets the icon of that type.
+- Every ready-made scenario uses them: The night in Bethlehem has its flocks, donkey, camels, stable and star.
+- In a training channel the icon and its color go along, so TAK apps with the same icon sets show it. Others show their own symbol for that type.
+- The pictures come from icon sets CloudTAK comes with. If your CloudTAK does not have them, units are badges with letters as before.
+- Aircraft and military units keep their military symbols, unless you choose an icon.
+
 ## 0.12.0
 
 - **Scenes.** A scenario can be split into parts of the story, each with a title and a short note on what to watch for or ask. While it plays, a card shows the scene you are in, and the arrows go to the one before or after.

@@ -56,8 +56,8 @@
   {"t": 3580, "action": "flood", "id": "storm-surge", "lat": 0.945, "lon": 0.973154, "startRadius": 12000, "endRadius": 12000, "growMs": 1, "color": "#2b83ff", "label": "STORM SURGE"},
   {"t": 3680, "action": "zone", "id": "restricted-area", "lat": 1.035, "lon": 1.0, "startRadius": 24000, "endRadius": 24000, "growMs": 1, "label": "RESTRICTED AREA — CHANGED"},
   {"t": 3780, "action": "fault", "id": "transmission-corridor", "kind": "infrastructure", "lat": 1.085, "lon": 1.026846, "label": "TRANSMISSION CORRIDOR"},
-  {"t": 3880, "action": "fault", "id": "hospital-power", "kind": "life-safety", "lat": 1.1024, "lon": 1.059062, "label": "HOSPITAL — POWER CRITICAL"},
-  {"t": 3980, "action": "fault", "id": "rescue-3", "kind": "life-safety", "lat": 0.9239, "lon": 0.926352, "label": "RESIDENTS STRANDED"},
+  {"t": 3880, "action": "fault", "id": "hospital-power", "kind": "life-safety", "lat": 1.1024, "lon": 1.059062, "label": "HOSPITAL — POWER CRITICAL", "icon": "hospital"},
+  {"t": 3980, "action": "fault", "id": "rescue-3", "kind": "life-safety", "lat": 0.9239, "lon": 0.926352, "label": "RESIDENTS STRANDED", "icon": "house"},
   {"t": 7000, "action": "message", "kind": "radio", "from": "Fire Command", "text": "Request immediate aerial support for fire perimeter assessment and structure-threat monitoring."},
   {"t": 12000, "action": "message", "kind": "radio", "from": "Operations", "text": "Air Coordinator, flood response, utility restoration, and remaining life-safety missions are still active."},
   {"t": 300000, "action": "end"}

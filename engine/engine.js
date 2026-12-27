@@ -83,19 +83,19 @@ const TYPE_META = {
   // service-coloured glyph (meta.glyph); the CoT `type` on the wire is still a
   // real emergency-management string so ATAK/CloudTAK pick it up from their own
   // iconsets. fire_station / eoc are fixed (manual only).
-  fire_engine:  { label:'Fire Engine',       dim:'ground', uid:'ENG',  cot:'a-f-G-U-i-f-efp', glyph:{t:'E',   c:'#ff5a3c'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  fire_truck:   { label:'Fire Truck (Aerial)',dim:'ground',uid:'TRK',  cot:'a-f-G-U-i-f-fta', glyph:{t:'L',   c:'#ff5a3c'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  water_tender: { label:'Water Tender',      dim:'ground', uid:'WT',   cot:'a-f-G-U-i-f-wt',  glyph:{t:'WT',  c:'#ff7a3c'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  brush_truck:  { label:'Brush Truck',       dim:'ground', uid:'BR',   cot:'a-f-G-U-i-f-bp',  glyph:{t:'BR',  c:'#ff9a3c'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  ambulance:    { label:'Ambulance',         dim:'ground', uid:'AMB',  cot:'a-f-G-E-V-m',     glyph:{t:'✚',  c:'#ff4d6a'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  le_ground:    { label:'Law Enforcement',   dim:'ground', uid:'LE',   cot:'a-f-G-U-U-L-C',   glyph:{t:'★',  c:'#3aa0ff'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  sar_ground:   { label:'Search & Rescue',   dim:'ground', uid:'SAR',  cot:'a-f-G-U-i-s',     glyph:{t:'SR',  c:'#35d68b'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  fire_engine:  { label:'Fire Engine', icon:'firetruck',       dim:'ground', uid:'ENG',  cot:'a-f-G-U-i-f-efp', glyph:{t:'E',   c:'#ff5a3c'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  fire_truck:   { label:'Fire Truck (Aerial)', icon:'firetruck',dim:'ground',uid:'TRK',  cot:'a-f-G-U-i-f-fta', glyph:{t:'L',   c:'#ff5a3c'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  water_tender: { label:'Water Tender', icon:'truck',      dim:'ground', uid:'WT',   cot:'a-f-G-U-i-f-wt',  glyph:{t:'WT',  c:'#ff7a3c'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  brush_truck:  { label:'Brush Truck', icon:'pickup',       dim:'ground', uid:'BR',   cot:'a-f-G-U-i-f-bp',  glyph:{t:'BR',  c:'#ff9a3c'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  ambulance:    { label:'Ambulance', icon:'ambulance',         dim:'ground', uid:'AMB',  cot:'a-f-G-E-V-m',     glyph:{t:'✚',  c:'#ff4d6a'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  le_ground:    { label:'Law Enforcement', icon:'badge',   dim:'ground', uid:'LE',   cot:'a-f-G-U-U-L-C',   glyph:{t:'★',  c:'#3aa0ff'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  sar_ground:   { label:'Search & Rescue', icon:'hikers',   dim:'ground', uid:'SAR',  cot:'a-f-G-U-i-s',     glyph:{t:'SR',  c:'#35d68b'}, modes:['manual','drive','pattern'], defaultAlt:0 },
   // Anyone and anything else on foot or hoof: evacuees, livestock, a mounted patrol
-  person:       { label:'Person or group',   dim:'ground', uid:'PER',  cot:'a-f-G',           glyph:{t:'P',   c:'#ffd76a'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  animal:       { label:'Animals',           dim:'ground', uid:'ANI',  cot:'a-f-G',           glyph:{t:'A',   c:'#e8e2d0'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  rider:        { label:'Rider',             dim:'ground', uid:'RID',  cot:'a-f-G',           glyph:{t:'R',   c:'#d9a0ff'}, modes:['manual','drive','pattern'], defaultAlt:0 },
-  fire_station: { label:'Fire Station',      dim:'ground', uid:'FS',   cot:'a-f-G-I-i-f-fd',  glyph:{t:'⌂',  c:'#ff5a3c', fixed:true}, modes:['manual'], defaultAlt:0 },
-  eoc:          { label:'EOC / Command Post',dim:'ground', uid:'EOC',  cot:'a-f-G-I-i-e-icp', glyph:{t:'◆',  c:'#ffb400', fixed:true}, modes:['manual'], defaultAlt:0 }
+  person:       { label:'Person or group', icon:'walking',   dim:'ground', uid:'PER',  cot:'a-f-G',           glyph:{t:'P',   c:'#ffd76a'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  animal:       { label:'Animals', icon:'paw',           dim:'ground', uid:'ANI',  cot:'a-f-G',           glyph:{t:'A',   c:'#e8e2d0'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  rider:        { label:'Rider', icon:'horse',             dim:'ground', uid:'RID',  cot:'a-f-G',           glyph:{t:'R',   c:'#d9a0ff'}, modes:['manual','drive','pattern'], defaultAlt:0 },
+  fire_station: { label:'Fire Station', icon:'firehouse',      dim:'ground', uid:'FS',   cot:'a-f-G-I-i-f-fd',  glyph:{t:'⌂',  c:'#ff5a3c', fixed:true}, modes:['manual'], defaultAlt:0 },
+  eoc:          { label:'EOC / Command Post', icon:'eoc',dim:'ground', uid:'EOC',  cot:'a-f-G-I-i-e-icp', glyph:{t:'◆',  c:'#ffb400', fixed:true}, modes:['manual'], defaultAlt:0 }
 };
 // Map pre-restructure recordings/keys so old saved scenarios still play back
 const LEGACY_TYPE_ALIAS = { helo:'helicopter', uas:'uas_fixed' };
@@ -886,6 +886,7 @@ function applyLiveCommand(c){
     // create a brand-new unit and put it on station immediately
     const uid = spawnUnit(c.type, c.lat, c.lon, c.affiliation || DEFAULT_AFFILIATION, c.callsign);
     const nu = units[uid];
+    if(c.icon) nu.icon = c.icon;
     startUnit(uid);                         // inject -> live now (also renders card + telemetry)
     renderCard(nu);
     const label = (TYPE_META[c.type] || {}).label || c.type;
@@ -1061,6 +1062,7 @@ function addFault(opts){
     kind: (o.kind === 'life-safety') ? 'life-safety' : 'infrastructure',
     placed: !!o.placed,          // by the trainer: yellow, so it isn't taken for a fire
     label: (typeof o.label === 'string' && o.label.trim()) ? o.label.trim() : '',
+    icon: o.icon || '',
     durationMs: (Number.isFinite(dur) && dur > 0) ? dur : null,
     marker:null, clearTimer:null, remainingMs:null, clearAtClock:null
   };
@@ -1121,6 +1123,7 @@ function addLine(opts){
     color: (typeof o.color === 'string' && o.color.trim()) ? o.color.trim() : '#bfe6ff',
     dashed: !!o.dashed,
     label: (typeof o.label === 'string' && o.label.trim()) ? o.label.trim() : '',
+    icon: o.icon || '',
     durationMs: (Number.isFinite(dur) && dur > 0) ? dur : null,
     polyline:null, clearTimer:null, remainingMs:null, clearAtClock:null
   };
@@ -1270,6 +1273,7 @@ function addFire(opts){
     growMs:      (Number.isFinite(gm) && gm > 0) ? gm : 45000,
     durationMs:  (Number.isFinite(dur) && dur > 0) ? dur : null,
     label: (typeof o.label === 'string' && o.label.trim()) ? o.label.trim() : '',
+    icon: o.icon || '',
     circle:null, marker:null, growTimer:null, clearTimer:null, clearAtClock:null, remainingMs:null,
     grownMs:0, lastTick:null
   };
@@ -1399,6 +1403,7 @@ function runPlaybackAction(a){
         const u = units[newUid];
         if(a.callsign){ u.callsign = a.callsign; }
         if(a.tag){ u.tag = a.tag; }
+        if(a.icon) u.icon = a.icon;
         if(a.home) u.home = a.home;
         if(a.callsign || a.tag) labelUnit(u, u.tag || u.callsign);
         if(a.alt !== undefined) u.alt = a.alt;
@@ -1409,7 +1414,7 @@ function runPlaybackAction(a){
     if(a.action === 'fault'){
       // Not a unit. Auto-clears
       // after a.durationMs (pause-aware); omit durationMs to persist until Stop.
-      addFault({ id:a.id, lat:a.lat, lon:a.lon, durationMs:a.durationMs, label:a.label, kind:a.kind, placed:a.placed });
+      addFault({ id:a.id, lat:a.lat, lon:a.lon, durationMs:a.durationMs, label:a.label, kind:a.kind, placed:a.placed, icon:a.icon });
       return;
     }
     if(a.action === 'hazard'){ changeHazard(a.id, a); return; }
@@ -1419,7 +1424,7 @@ function runPlaybackAction(a){
       return;
     }
     if(a.action === 'fire' || a.action === 'flood' || a.action === 'zone'){
-      addFire({ id:a.id, lat:a.lat, lon:a.lon, startRadius:a.startRadius, endRadius:a.endRadius, growMs:a.growMs, durationMs:a.durationMs, label:a.label,
+      addFire({ id:a.id, lat:a.lat, lon:a.lon, startRadius:a.startRadius, endRadius:a.endRadius, growMs:a.growMs, durationMs:a.durationMs, label:a.label, icon:a.icon,
                 kind: a.action === 'fire' ? a.kind : a.action, color:a.color, seed:a.seed, resize:a.seed !== undefined });
       return;
     }

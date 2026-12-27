@@ -5,6 +5,7 @@
  */
 import vm from 'node:vm';
 import { CLIMB, PLACING_SOURCE, SCENARIOS, TYPES } from './bundle.js';
+import { known } from './icons.js';
 import { EditError, alertsOf, applyEdits, previewOf, renameScenes, timelineOf, unitPlans } from './timeline.js';
 import type { Action, Edit, PlannedAlert, PreviewItem, Scene, Timeline, UnitPlan } from './timeline.js';
 
@@ -27,7 +28,7 @@ export type Order = {
     points?: number[][];
 };
 export type Side = 'friend' | 'neutral' | 'unknown' | 'hostile';
-export type OwnUnit = { callsign: string; type: string; side: Side; lat: number; lon: number; alt: number; t: number; orders: Order[]; alerts: PlannedAlert[] };
+export type OwnUnit = { callsign: string; type: string; side: Side; lat: number; lon: number; alt: number; t: number; orders: Order[]; alerts: PlannedAlert[]; /** Not in those from before 0.13.0 */ icon?: string };
 export type OwnArea = {
     /** The same for what is one thing at different times */
     id: string;
@@ -39,6 +40,7 @@ export type OwnArea = {
     grown: number; growMs: number;
     /** Someone's life is in danger */
     urgent: boolean;
+    icon?: string;
 };
 export type OwnMessage = { t: number; from: string; text: string; urgent: boolean };
 export type OwnLine = { id: string; t: number; from: number[]; to: number[]; label: string; color: string; dashed: boolean; until: number | null };
@@ -74,7 +76,7 @@ function unitActions(u: OwnUnit, n: number): Action[] {
     /** Where it is, if everything before was done */
     let here = [u.lat, u.lon];
     const out: Action[] = [
-        { t: u.t, action: 'spawn', uid, type: u.type, affiliation: u.side, callsign: name, alt: type.air ? u.alt : 0, lat: u.lat, lon: u.lon },
+        { t: u.t, action: 'spawn', uid, type: u.type, affiliation: u.side, callsign: name, alt: type.air ? u.alt : 0, lat: u.lat, lon: u.lon, ...(known(u.icon) ? { icon: u.icon } : {}) },
         { t: u.t, action: 'start', uid },
     ];
     for (const o of [...u.orders].sort((a, b) => a.t - b.t)) {
@@ -116,7 +118,7 @@ export function ownScenario(own: Own): Played {
     const actions: Action[] = [
         ...own.units.flatMap(unitActions),
         ...own.areas.map((a): Action => {
-            const at = { t: a.t, id: a.id, lat: a.lat, lon: a.lon, label: a.label.trim(), ...(a.until === null ? {} : { durationMs: Math.max(1, a.until - a.t) }) };
+            const at = { t: a.t, id: a.id, lat: a.lat, lon: a.lon, label: a.label.trim(), ...(known(a.icon) ? { icon: a.icon } : {}), ...(a.until === null ? {} : { durationMs: Math.max(1, a.until - a.t) }) };
             if (a.kind === 'incident') return { ...at, action: 'fault', ...(a.urgent ? { kind: 'life-safety' } : {}) };
             return { ...at, action: a.kind, startRadius: a.radius, endRadius: Math.max(a.radius, a.grown), growMs: Math.max(1, a.growMs), ...(a.kind === 'flood' ? { color: '#2b83ff' } : {}) };
         }),
@@ -178,7 +180,7 @@ function toOwn(title: string, actions: Action[], duration: number, scenes: Scene
         title, duration,
         scenes: scenes.map((s) => ({ ...s, t: when(s.t), focus: s.focus.map((f) => numbers.get(f) ?? f) })),
         units: actions.filter((a) => a.action === 'spawn').map((u) => ({
-            callsign: String(u.callsign || u.uid), type: String(u.type), side: sideOf(u), lat: num(u.lat, 0), lon: num(u.lon, 0), alt: u.alt ?? 0, t: when(u.t),
+            callsign: String(u.callsign || u.uid), type: String(u.type), side: sideOf(u), lat: num(u.lat, 0), lon: num(u.lon, 0), alt: u.alt ?? 0, t: when(u.t), icon: known(u.icon),
             orders: actions.filter((a) => a.uid === u.uid).sort((a, b) => a.t - b.t).flatMap((a): Order[] => {
                 const p = a.params ?? {}, t = when(a.t);
                 const to = (k: string) => { const [lat, lon] = p[k] as number[]; return { lat, lon }; };
@@ -205,7 +207,7 @@ function toOwn(title: string, actions: Action[], duration: number, scenes: Scene
             const next = areas.filter((b) => none(b) && b.id === a.id && b.t > a.t).map((b) => b.t);
             return {
                 id: String(a.id ?? `a${String(i)}`), kind: a.action === 'fault' ? 'incident' : a.action as OwnArea['kind'], label: a.label ?? '', lat: num(a.lat, 0), lon: num(a.lon, 0),
-                t: when(a.t), until: next.length ? Math.min(...next) : until(a), radius: num(a.startRadius, 0), grown: num(a.endRadius, 0), growMs: num(a.growMs, 1), urgent: a.kind === 'life-safety',
+                t: when(a.t), until: next.length ? Math.min(...next) : until(a), radius: num(a.startRadius, 0), grown: num(a.endRadius, 0), growMs: num(a.growMs, 1), urgent: a.kind === 'life-safety', icon: known(a.icon),
             };
         }),
         lines: actions.filter((a) => a.action === 'line').map((a) => ({ id: String(a.id ?? ''), t: when(a.t), from: a.from as unknown as number[], to: a.to as number[], label: a.label ?? '', color: a.color ?? '', dashed: Boolean(a.dashed), until: until(a) })),
